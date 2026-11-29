@@ -191,6 +191,13 @@ const bech32mValid = [
     words: [],
   },
   {
+    string:
+      'an83characterlonghumanreadablepartthatcontainsthetheexcludedcharactersbioandnumber11sg7hg6',
+    prefix:
+      'an83characterlonghumanreadablepartthatcontainsthetheexcludedcharactersbioandnumber1',
+    words: [],
+  },
+  {
     string: 'abcdef1l7aum6echk45nj3s0wdvt2fg8x9yrzpqzd3ryx',
     prefix: 'abcdef',
     words: [
@@ -212,5 +219,11 @@ const bech32mInvalid = [
   {
     string: 'M1VUXWEZ',
     exception: 'Invalid checksum',
+  },
+  {
+    // 91 characters: one over the BIP173/BIP350 limit.
+    string:
+      'an84characterslonghumanreadablepartthatcontainsthetheexcludedcharactersbioandnumber11d6pts4',
+    exception: 'Exceeds length limit',
   },
 ];

@@ -19,9 +19,9 @@ import {
   EVM_VALID_UPPERCASE_PREFIX,
   EVM_ZERO_ADDRESS,
 } from '../fixtures/evm';
+import {BTC_ADDRESSES} from '../fixtures/btc';
 
-const VALID_BTC_BECH32M =
-  'bc1pgn0mhnu0aqe888sqh5mewlvt26gcr4v6d886qt3hxxfspuwpqx2q4xk59v';
+const VALID_BTC_BECH32M = BTC_ADDRESSES.mainnet.p2tr;
 const VALID_LTC_P2PKH = 'LaMZFeV1XdQ6yo8AzdrUHPrgKyfFmMG53b';
 const VALID_LTC_P2SH_M = 'MT2UaUAzwxhaP6WbqkVThnQ5Shn2zYZEh6';
 const VALID_LTC_BECH32M =
@@ -79,6 +79,30 @@ describe('address format predicates', () => {
 
     it('accepts Bech32m/Taproot', () => {
       expect(isBitcoinAddress(VALID_BTC_BECH32M)).toBe(true);
+    });
+
+    it('accepts P2WSH, P2A, and unknown witness versions as shapes', () => {
+      expect(isBitcoinAddress(BTC_ADDRESSES.mainnet.p2wsh)).toBe(true);
+      expect(isBitcoinAddress(BTC_ADDRESSES.mainnet.p2a)).toBe(true);
+      expect(isBitcoinAddress(BTC_ADDRESSES.mainnet.witnessV16MinProgram)).toBe(
+        true
+      );
+      expect(isBitcoinAddress(BTC_ADDRESSES.mainnet.witnessV2)).toBe(true);
+    });
+
+    it('rejects testnet/signet and regtest Bech32 prefixes', () => {
+      expect(isBitcoinAddress(BTC_ADDRESSES.otherNetworks.testnetBech32)).toBe(
+        false
+      );
+      expect(isBitcoinAddress(BTC_ADDRESSES.otherNetworks.regtestBech32)).toBe(
+        false
+      );
+    });
+
+    it('accepts an out-of-range witness program shape (predicate is a superset)', () => {
+      expect(isBitcoinAddress(BTC_ADDRESSES.invalidBech32.v1Program41)).toBe(
+        true
+      );
     });
 
     it('rejects other chains and random strings', () => {

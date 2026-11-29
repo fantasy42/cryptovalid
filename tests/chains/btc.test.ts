@@ -1,162 +1,496 @@
+import type {BitcoinAddressType} from '../../src/chains/btc';
+import type {ValidationErrorCode} from '../../src/constants';
+import type {BatchItem} from '../../src/types';
+
 import {describe, it, expect} from 'vite-plus/test';
 
 import {validateBTC, validateBTCBatch} from '../../src/chains/btc';
-import {bech32, bech32m} from '../../src/utils/bech32';
 import {ValidationErrorCodes} from '../../src/constants';
+import {BTC_ADDRESSES} from '../fixtures/btc';
+
+const {mainnet, invalidBech32, invalidBase58, otherNetworks, unsupported} =
+  BTC_ADDRESSES;
+
+interface ValidCase {
+  label: string;
+  address: string;
+  type: BitcoinAddressType;
+  /** Canonical address when it differs from the input (for example uppercase Bech32). */
+  canonical?: string;
+}
+
+interface InvalidCase {
+  label: string;
+  address: string;
+  code: ValidationErrorCode;
+  message: string;
+}
+
+const validCases: ValidCase[] = [
+  {label: 'P2PKH', address: mainnet.p2pkh, type: 'P2PKH'},
+  {label: 'P2SH', address: mainnet.p2sh, type: 'P2SH'},
+  {
+    label: 'P2PKH with leading-zero hash',
+    address: mainnet.p2pkhZeroHash,
+    type: 'P2PKH',
+  },
+  {
+    label: 'P2WPKH (Bech32 v0, 20-byte program)',
+    address: mainnet.p2wpkh,
+    type: 'Bech32',
+  },
+  {
+    label: 'P2WSH (Bech32 v0, 32-byte program)',
+    address: mainnet.p2wsh,
+    type: 'Bech32',
+  },
+  {
+    label: 'P2TR (Bech32m v1, 32-byte program)',
+    address: mainnet.p2tr,
+    type: 'Bech32m',
+  },
+  {
+    label: 'P2A (Bech32m v1, 2-byte program)',
+    address: mainnet.p2a,
+    type: 'Bech32m',
+  },
+  {
+    label: 'v16 minimum 2-byte program (uppercase)',
+    address: mainnet.witnessV16MinProgram,
+    type: 'Bech32m',
+    canonical: mainnet.witnessV16MinProgram.toLowerCase(),
+  },
+  {
+    label: 'unknown v2 witness (2-byte program)',
+    address: mainnet.witnessV2,
+    type: 'Bech32m',
+  },
+  {
+    label: 'v1 maximum 40-byte program',
+    address: mainnet.witnessV1MaxProgram,
+    type: 'Bech32m',
+  },
+  {
+    label: 'v16 maximum 40-byte program',
+    address: mainnet.witnessV16MaxProgram,
+    type: 'Bech32m',
+  },
+];
+
+const invalidBech32Cases: InvalidCase[] = [
+  {
+    label: 'mixed case',
+    address: invalidBech32.mixedCase,
+    code: ValidationErrorCodes.MIXED_CASE,
+    message: 'Mixed case',
+  },
+  {
+    label: 'bad checksum',
+    address: invalidBech32.checksum,
+    code: ValidationErrorCodes.INVALID_CHECKSUM,
+    message: 'checksum',
+  },
+  {
+    label: 'too short to decode',
+    address: invalidBech32.tooShort,
+    code: ValidationErrorCodes.INVALID_CHECKSUM,
+    message: 'checksum or encoding',
+  },
+  {
+    label: 'empty data section',
+    address: invalidBech32.emptyData,
+    code: ValidationErrorCodes.INVALID_FORMAT,
+    message: 'Missing witness version',
+  },
+  {
+    label: 'v0 2-byte program',
+    address: invalidBech32.v0Program2,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '20 or 32 bytes',
+  },
+  {
+    label: 'v0 16-byte program',
+    address: invalidBech32.v0Program16,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '20 or 32 bytes',
+  },
+  {
+    label: 'v1 empty program',
+    address: invalidBech32.v1Program0,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '2-40 bytes',
+  },
+  {
+    label: 'v1 1-byte program',
+    address: invalidBech32.v1Program1,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '2-40 bytes',
+  },
+  {
+    label: 'v1 41-byte program (BIP350)',
+    address: invalidBech32.v1Program41,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '2-40 bytes',
+  },
+  {
+    label: 'v15 41-byte program (Bitcoin Core)',
+    address: invalidBech32.v15Program41,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '2-40 bytes',
+  },
+  {
+    label: '50-byte program at exactly 90 characters',
+    address: invalidBech32.v1Program50At90Chars,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '2-40 bytes',
+  },
+  {
+    label: '50-byte program plus padding word at 91 characters',
+    address: invalidBech32.v1Program50PlusWordAt91Chars,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '90 characters',
+  },
+  {
+    label: '51-byte program over 90 characters',
+    address: invalidBech32.v1Program51Over90Chars,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '90 characters',
+  },
+  {
+    label: 'witness version 17',
+    address: invalidBech32.version17,
+    code: ValidationErrorCodes.INVALID_VERSION,
+    message: '0-16',
+  },
+  {
+    label: 'v0 encoded with Bech32m',
+    address: invalidBech32.v0WithBech32m,
+    code: ValidationErrorCodes.INVALID_ENCODING,
+    message: 'Version 0 must use Bech32',
+  },
+  {
+    label: 'v1 encoded with Bech32',
+    address: invalidBech32.v1WithBech32,
+    code: ValidationErrorCodes.INVALID_ENCODING,
+    message: 'Version 1+ must use Bech32m',
+  },
+  {
+    label: 'excess zero padding',
+    address: invalidBech32.zeroPadding,
+    code: ValidationErrorCodes.INVALID_FORMAT,
+    message: 'padding',
+  },
+  {
+    label: 'non-zero padding',
+    address: invalidBech32.nonZeroPadding,
+    code: ValidationErrorCodes.INVALID_FORMAT,
+    message: 'padding',
+  },
+  {
+    label: 'crafted HRP starting with bc1',
+    address: invalidBech32.craftedHrp,
+    code: ValidationErrorCodes.INVALID_PREFIX,
+    message: 'human-readable part',
+  },
+];
+
+const invalidBase58Cases: InvalidCase[] = [
+  {
+    label: 'checksum mismatch',
+    address: invalidBase58.checksum,
+    code: ValidationErrorCodes.INVALID_CHECKSUM,
+    message: 'Checksum mismatch',
+  },
+  {
+    label: 'P2SH checksum mismatch',
+    address: invalidBase58.checksumP2sh,
+    code: ValidationErrorCodes.INVALID_CHECKSUM,
+    message: 'Checksum mismatch',
+  },
+  {
+    label: 'truncated address',
+    address: invalidBase58.truncated,
+    code: ValidationErrorCodes.INVALID_CHECKSUM,
+    message: 'Checksum mismatch',
+  },
+  {
+    label: 'invalid character',
+    address: invalidBase58.invalidCharacter,
+    code: ValidationErrorCodes.INVALID_ENCODING,
+    message: 'Invalid Base58 encoding',
+  },
+  {
+    label: 'case-changed character',
+    address: invalidBase58.caseChanged,
+    code: ValidationErrorCodes.INVALID_CHECKSUM,
+    message: 'Checksum mismatch',
+  },
+  {
+    label: 'upper-cased Base58',
+    address: invalidBase58.uppercase,
+    code: ValidationErrorCodes.INVALID_ENCODING,
+    message: 'Invalid Base58 encoding',
+  },
+  {
+    label: 'too short',
+    address: invalidBase58.tooShort,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: 'Payload too short',
+  },
+  {
+    label: 'zero-length payload',
+    address: invalidBase58.payload0,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: 'must be 20 bytes',
+  },
+  {
+    label: '19-byte payload',
+    address: invalidBase58.payload19,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: 'must be 20 bytes',
+  },
+  {
+    label: '21-byte payload',
+    address: invalidBase58.payload21,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: 'must be 20 bytes',
+  },
+  {
+    label: 'unsupported version byte',
+    address: invalidBase58.unsupportedVersion,
+    code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+    message: 'Unsupported Bitcoin address version',
+  },
+];
+
+const unsupportedCases: InvalidCase[] = [
+  {
+    label: 'unknown Base58 prefix',
+    address: unsupported.randomPrefix,
+    code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+    message: 'Unsupported address format or prefix',
+  },
+  {
+    label: 'non-address string',
+    address: unsupported.nonAddress,
+    code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+    message: 'Unsupported address format or prefix',
+  },
+  {
+    label: 'testnet4 P2PKH',
+    address: otherNetworks.testnetP2pkh,
+    code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+    message: 'Unsupported address format or prefix',
+  },
+  {
+    label: 'testnet4 P2SH',
+    address: otherNetworks.testnetP2sh,
+    code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+    message: 'Unsupported address format or prefix',
+  },
+  {
+    label: 'signet Bech32',
+    address: otherNetworks.testnetBech32,
+    code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+    message: 'Unsupported address format or prefix',
+  },
+  {
+    label: 'regtest Bech32',
+    address: otherNetworks.regtestBech32,
+    code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+    message: 'Unsupported address format or prefix',
+  },
+  {
+    label: 'Litecoin P2PKH',
+    address: otherNetworks.litecoinP2pkh,
+    code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+    message: 'Unsupported address format or prefix',
+  },
+];
+
+function expectInvalid(
+  address: string,
+  code: ValidationErrorCode,
+  message: string
+): void {
+  const result = validateBTC(address);
+
+  expect(result.isValid).toBe(false);
+  if (!result.isValid) {
+    expect(result.code).toBe(code);
+    expect(result.message).toContain(message);
+    expect(result.original).toBe(address);
+  }
+}
 
 describe('validateBTC', () => {
-  describe('positive cases (valid mainnet)', () => {
-    it('validates legacy (p2pkh)', () => {
-      const result = validateBTC('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa');
+  describe('valid mainnet addresses', () => {
+    it.each(validCases)('$label', ({address, type, canonical}) => {
+      const result = validateBTC(address);
+
       expect(result.isValid).toBe(true);
       if (result.isValid) {
-        expect(result.type).toBe('P2PKH');
+        expect(result.type).toBe(type);
+        expect(result.address).toBe(canonical ?? address);
+        expect(result.original).toBe(address);
       }
     });
+  });
 
-    it('validates p2sh', () => {
-      const result = validateBTC('3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy');
-      expect(result.isValid).toBe(true);
-      if (result.isValid) {
-        expect(result.type).toBe('P2SH');
-      }
+  describe('invalid Bech32/Bech32m', () => {
+    it.each(invalidBech32Cases)('$label', ({address, code, message}) => {
+      expectInvalid(address, code, message);
     });
+  });
 
-    it('validates native segwit (bech32/v0)', () => {
-      const result = validateBTC('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4');
-      expect(result.isValid).toBe(true);
-      if (result.isValid) {
-        expect(result.type).toBe('Bech32');
-      }
+  describe('invalid Base58Check', () => {
+    it.each(invalidBase58Cases)('$label', ({address, code, message}) => {
+      expectInvalid(address, code, message);
     });
+  });
 
-    it('validates taproot (bech32m/v1)', () => {
-      const result = validateBTC(
-        'bc1pgn0mhnu0aqe888sqh5mewlvt26gcr4v6d886qt3hxxfspuwpqx2q4xk59v'
-      );
-      expect(result.isValid).toBe(true);
-      if (result.isValid) {
-        expect(result.type).toBe('Bech32m');
-      }
+  describe('unsupported and wrong-network addresses', () => {
+    it.each(unsupportedCases)('$label', ({address, code, message}) => {
+      expectInvalid(address, code, message);
     });
+  });
 
-    it('accepts uppercase Bech32 and keeps the trimmed original', () => {
-      const upper = 'BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4';
+  describe('canonicalization and trimming', () => {
+    it('lowercases Bech32 on success while preserving the original case', () => {
+      const upper = mainnet.p2wpkh.toUpperCase();
       const result = validateBTC(`  ${upper}  `);
+
       expect(result.isValid).toBe(true);
       if (result.isValid) {
         expect(result.type).toBe('Bech32');
-        expect(result.address).toBe(upper.toLowerCase());
+        expect(result.address).toBe(mainnet.p2wpkh);
         expect(result.original).toBe(upper);
       }
     });
 
-    it('keeps single and batch original consistent', () => {
-      const upper = 'BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4';
-      const input = `  ${upper}  `;
-      const single = validateBTC(input);
-      const [batched] = validateBTCBatch([input]);
+    it('preserves Base58 case and trims surrounding whitespace', () => {
+      const result = validateBTC(`  ${mainnet.p2pkh}  `);
 
-      expect(single.isValid).toBe(true);
-      expect(batched.isValid).toBe(true);
-      expect(batched.original).toBe(single.original);
-      expect(batched.original).toBe(upper);
-    });
-  });
-
-  describe('negative cases (invalid base58)', () => {
-    it('fails on invalid characters (0, o, i, l)', () => {
-      const result = validateBTC('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNO');
-      expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.INVALID_ENCODING);
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.type).toBe('P2PKH');
+        expect(result.address).toBe(mainnet.p2pkh);
+        expect(result.original).toBe(mainnet.p2pkh);
       }
     });
 
-    it('fails on base58 checksum mismatch', () => {
-      const result = validateBTC('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb');
-      expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
-        expect(result.message).toContain('Checksum mismatch');
-      }
-    });
+    it('reports the trimmed input when validation fails', () => {
+      const result = validateBTC(`  ${invalidBase58.checksum}  `);
 
-    it('fails on incorrect payload length (truncated address causes checksum error)', () => {
-      const result = validateBTC('1A1zP1eP5QGefi2DMPTfTL5SLmv7Divf');
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
         expect(result.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
+        expect(result.original).toBe(invalidBase58.checksum);
       }
     });
   });
 
-  describe('negative cases (invalid bech32/bech32m)', () => {
-    it('fails on mixed-case (bip173 violation)', () => {
-      const result = validateBTC('bc1qW508d6qejxtdg4y5r3zarvary0C5xw7kv8f3t4');
-      expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.MIXED_CASE);
-        expect(result.message).toContain('Mixed case');
-      }
-    });
+  describe('shared input handling', () => {
+    const cases: Array<{
+      label: string;
+      value: unknown;
+      code: ValidationErrorCode;
+      message: string;
+    }> = [
+      {
+        label: 'empty string',
+        value: '',
+        code: ValidationErrorCodes.EMPTY,
+        message: 'empty or whitespace',
+      },
+      {
+        label: 'whitespace only',
+        value: '   ',
+        code: ValidationErrorCodes.EMPTY,
+        message: 'empty or whitespace',
+      },
+      {
+        label: 'null',
+        value: null,
+        code: ValidationErrorCodes.NULL_OR_UNDEFINED,
+        message: 'non-empty string',
+      },
+      {
+        label: 'too long',
+        value: '1'.repeat(257),
+        code: ValidationErrorCodes.TOO_LONG,
+        message: '256',
+      },
+      {
+        label: 'control character',
+        value: 'bc1q\u0000',
+        code: ValidationErrorCodes.INVALID_CHARACTERS,
+        message: 'invalid characters',
+      },
+    ];
 
-    it('fails on invalid checksum (the specific failing vector from earlier)', () => {
-      const result = validateBTC(
-        'bc1p5cyxml0anv4n6480uqv0f666k20m5j48st6v6evqfpxm7qqvpxfs399a95'
-      );
-      expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
-        expect(result.message).toContain('checksum');
-      }
-    });
+    it.each(cases)('$label', ({value, code, message}) => {
+      const result = validateBTC(value as string);
 
-    it('fails on encoding-version mismatch (bip350 enforcement)', () => {
-      const words = [1, ...Array.from({length: 32}, () => 0)];
-      const v1WithBech32 = bech32.encode('bc', words);
-      const result = validateBTC(v1WithBech32);
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.INVALID_ENCODING);
-      }
-    });
-
-    it('fails on v0 with Bech32m encoding', () => {
-      const words = [0, ...Array.from({length: 32}, () => 0)];
-      const v0Bech32m = bech32m.encode('bc', words);
-      const result = validateBTC(v0Bech32m);
-      expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.INVALID_ENCODING);
-        expect(result.message).toMatch(/Version 0 must use Bech32/);
-      }
-    });
-
-    it('fails on missing witness version', () => {
-      const noData = bech32.encode('bc', []);
-      const result = validateBTC(noData);
-      expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
-        expect(result.message).toMatch(/Missing witness version/);
+        expect(result.code).toBe(code);
+        expect(result.message).toContain(message);
       }
     });
   });
+});
 
-  describe('edge cases', () => {
-    it('handles unsupported prefixes', () => {
-      const r1 = validateBTC('4A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa');
-      expect(r1.isValid).toBe(false);
-      if (!r1.isValid) {
-        expect(r1.code).toBe(ValidationErrorCodes.UNSUPPORTED_TYPE);
-      }
+describe('validateBTCBatch', () => {
+  it('keeps order, index, id, trimmed original, and canonical address', () => {
+    const upperBech32 = mainnet.p2wpkh.toUpperCase();
+    const results = validateBTCBatch([
+      `  ${mainnet.p2pkh}  `,
+      {address: upperBech32, id: 'witness'},
+      {address: invalidBech32.v1Program41, id: 7},
+      null as unknown as BatchItem,
+    ]);
 
-      const r2 = validateBTC('dogecoin_address');
-      expect(r2.isValid).toBe(false);
-      if (!r2.isValid) {
-        expect(r2.code).toBe(ValidationErrorCodes.UNSUPPORTED_TYPE);
-      }
+    expect(results).toHaveLength(4);
+
+    expect(results[0]).toMatchObject({
+      isValid: true,
+      type: 'P2PKH',
+      address: mainnet.p2pkh,
+      original: mainnet.p2pkh,
+      index: 0,
     });
+    expect(results[0].id).toBeUndefined();
+
+    expect(results[1]).toMatchObject({
+      isValid: true,
+      type: 'Bech32',
+      address: mainnet.p2wpkh,
+      original: upperBech32,
+      index: 1,
+      id: 'witness',
+    });
+
+    expect(results[2]).toMatchObject({
+      isValid: false,
+      code: ValidationErrorCodes.INVALID_LENGTH,
+      original: invalidBech32.v1Program41,
+      index: 2,
+      id: 7,
+    });
+
+    expect(results[3]).toMatchObject({
+      isValid: false,
+      code: ValidationErrorCodes.EMPTY,
+      original: '',
+      index: 3,
+    });
+    expect(results[3].id).toBeUndefined();
+  });
+
+  it('throws TypeError for non-array input', () => {
+    expect(() =>
+      validateBTCBatch('not-an-array' as unknown as BatchItem[])
+    ).toThrow(new TypeError('Expected an array of BatchItem values'));
   });
 });

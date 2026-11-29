@@ -1,9 +1,14 @@
 import {describe, it, expect} from 'vite-plus/test';
 import {sha256} from '@noble/hashes/sha2.js';
 
-import {base58Check, Base58CheckErrorCode} from '../../src/utils/base58Check';
+import {
+  base58Check,
+  Base58CheckErrorCode,
+  mapBase58CheckError,
+} from '../../src/utils/base58Check';
 import {base58, base58Xrp} from '../../src/utils/base58';
 import {createBaseCodec} from '../../src/utils/baseCodec';
+import {ValidationErrorCodes} from '../../src/constants';
 
 function encodeBase58Check(
   codec: ReturnType<typeof createBaseCodec>,
@@ -23,6 +28,42 @@ describe('base58Check', () => {
   }
 
   describe('successful validation', () => {
+    it('validates the known Bitcoin genesis P2PKH address', () => {
+      const result = base58Check('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', {
+        codec: base58,
+      });
+
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.version).toBe(0x00);
+        expect(result.payload).toHaveLength(20);
+      }
+    });
+
+    it('validates a known Bitcoin P2SH address', () => {
+      const result = base58Check('3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy', {
+        codec: base58,
+      });
+
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.version).toBe(0x05);
+        expect(result.payload).toHaveLength(20);
+      }
+    });
+
+    it('validates a known testnet4 P2PKH address', () => {
+      const result = base58Check('mzK2FFDEhxqHcmrJw1ysqFkVyhUULo45hZ', {
+        codec: base58,
+      });
+
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.version).toBe(0x6f);
+        expect(result.payload).toHaveLength(20);
+      }
+    });
+
     it('validates a Bitcoin-style address (single version byte 0x00)', () => {
       const version = 0x00;
       const versioned = new Uint8Array(21);
@@ -187,5 +228,22 @@ describe('base58Check', () => {
       });
       expect(result2.isValid).toBe(true);
     });
+  });
+});
+
+describe('mapBase58CheckError', () => {
+  it('maps every internal code to a stable public code', () => {
+    expect(mapBase58CheckError(Base58CheckErrorCode.CHECKSUM_MISMATCH)).toBe(
+      ValidationErrorCodes.INVALID_CHECKSUM
+    );
+    expect(mapBase58CheckError(Base58CheckErrorCode.PAYLOAD_TOO_SHORT)).toBe(
+      ValidationErrorCodes.INVALID_LENGTH
+    );
+    expect(mapBase58CheckError(Base58CheckErrorCode.VERSION_MISMATCH)).toBe(
+      ValidationErrorCodes.INVALID_VERSION
+    );
+    expect(mapBase58CheckError(Base58CheckErrorCode.INVALID_ENCODING)).toBe(
+      ValidationErrorCodes.INVALID_ENCODING
+    );
   });
 });

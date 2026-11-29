@@ -11,8 +11,18 @@ import {createBatchValidator} from '../utils/createBatchValidator';
 import {createValidator} from '../utils/createValidator';
 import {ValidationErrorCodes} from '../constants';
 
+/** BIP173/BIP350 limit for the whole Bech32/Bech32m string. */
+const BECH32_MAX_LENGTH = 90;
+
+/** BIP141/BIP350 witness program size limits for versions 1-16. */
+const WITNESS_PROGRAM_MIN_LENGTH = 2;
+const WITNESS_PROGRAM_MAX_LENGTH = 40;
+
 /**
  * Supported Bitcoin address categories.
+ *
+ * SegWit results report the encoding: `Bech32` for witness v0 and `Bech32m`
+ * for witness v1-16. They do not distinguish P2WPKH, P2WSH, P2TR, or P2A.
  */
 export type BitcoinAddressType = 'P2PKH' | 'P2SH' | 'Bech32' | 'Bech32m';
 
@@ -24,8 +34,9 @@ export type BTCValidationResult = ValidationResult<BitcoinAddressType>;
 /**
  * Validates a Bitcoin mainnet address.
  *
- * Supports legacy Base58 (P2PKH `1...`, P2SH `3...`) and native SegWit/Taproot
- * (Bech32 `bc1...`, Bech32m `bc1p...`).
+ * Supports legacy Base58 (P2PKH `1...`, P2SH `3...`) and native SegWit
+ * (Bech32 v0 `bc1q...`, Bech32m v1-16). Only mainnet addresses are accepted;
+ * testnet, signet, and regtest addresses fail with `UNSUPPORTED_TYPE`.
  *
  * @param address - The Bitcoin address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.
@@ -71,15 +82,22 @@ function validateBech32(
     });
   }
 
+  if (lower.length > BECH32_MAX_LENGTH) {
+    return failure({
+      code: ValidationErrorCodes.INVALID_LENGTH,
+      message: `Bech32/Bech32m address exceeds ${BECH32_MAX_LENGTH} characters`,
+    });
+  }
+
   let decoded;
   let isBech32m = false;
 
   // Try Bech32 (v0), fall back to Bech32m (v1+)
   try {
-    decoded = bech32.decode(lower, 1023);
+    decoded = bech32.decode(lower, BECH32_MAX_LENGTH);
   } catch {
     try {
-      decoded = bech32m.decode(lower, 1023);
+      decoded = bech32m.decode(lower, BECH32_MAX_LENGTH);
       isBech32m = true;
     } catch {
       return failure({
@@ -131,19 +149,27 @@ function validateBech32(
   if (!programBytes) {
     return failure({
       code: ValidationErrorCodes.INVALID_FORMAT,
-      message: 'Invalid witness program padding (non-zero padding bits)',
+      message:
+        'Invalid witness program padding (excess or non-zero padding bits)',
     });
   }
 
-  if (
-    witnessVersion === 0 &&
-    programBytes.length !== 20 &&
-    programBytes.length !== 32
+  // BIP141/BIP350: witness programs are 2-40 bytes; v0 is 20 or 32 bytes.
+  if (witnessVersion === 0) {
+    if (programBytes.length !== 20 && programBytes.length !== 32) {
+      return failure({
+        code: ValidationErrorCodes.INVALID_LENGTH,
+        message:
+          'Invalid witness program length for version 0 (must be 20 or 32 bytes)',
+      });
+    }
+  } else if (
+    programBytes.length < WITNESS_PROGRAM_MIN_LENGTH ||
+    programBytes.length > WITNESS_PROGRAM_MAX_LENGTH
   ) {
     return failure({
       code: ValidationErrorCodes.INVALID_LENGTH,
-      message:
-        'Invalid witness program length for version 0 (must be 20 or 32 bytes)',
+      message: `Invalid witness program length for version 1+ (must be ${WITNESS_PROGRAM_MIN_LENGTH}-${WITNESS_PROGRAM_MAX_LENGTH} bytes)`,
     });
   }
 

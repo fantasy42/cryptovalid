@@ -75,6 +75,8 @@ All validators listed below also have batch variants (`validateBTCBatch`, `valid
 | **Stellar**  | `validateXLM`                      | `G...` standard, `M...` muxed               | CRC16-XModem                 |
 | **TON**      | `validateTON`                      | Raw, user-friendly (mainnet/testnet)        | CRC16                        |
 
+The `validateBTC` validator targets mainnet only. Testnet, signet, and regtest addresses are rejected with `UNSUPPORTED_TYPE`.
+
 EIP-55 is verified only when an EVM address is mixed case. Lowercase and uppercase forms are accepted and normalized to lowercase on success.
 
 Token aliases return the base chain's type: `validateUSDTERC20` returns `'Ethereum'`, `validateUSDTBEP20` returns `'BNB'`, and `validateUSDTTRC20` returns `'TRON'`.

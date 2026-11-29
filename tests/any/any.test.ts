@@ -6,24 +6,24 @@ import {describe, it, expect} from 'vite-plus/test';
 import {validateAny, validateAnyBatch} from '../../src/any';
 import {ROUTES, evaluateRoutes} from '../../src/any/routes';
 import {ValidationErrorCodes} from '../../src/constants';
+import {BTC_ADDRESSES} from '../fixtures/btc';
 import {
   EVM_INVALID_CHECKSUM_DIGIT,
   EVM_VALID_CHECKSUMMED,
   EVM_VALID_UPPERCASE_PREFIX,
 } from '../fixtures/evm';
 
-const INVALID_BTC_P2SH = '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLz';
+const INVALID_BTC_P2SH = BTC_ADDRESSES.invalidBase58.checksumP2sh;
 const INVALID_LTC_P2PKH = 'LaMZFeV1XdQ6yo8AzdrUHPrgKyfFmMG53c';
 const INVALID_LTC_BECH32 = 'ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9x';
 const INVALID_TRX = 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwc';
 const INVALID_XRP = 'rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTg';
 const INVALID_XLM_MUXED =
   'MB7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUAAAAAAAAAABUTGI4';
-const VALID_BTC_P2PKH = '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa';
-const VALID_BTC_P2SH = '3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy';
-const VALID_BTC_BECH32 = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
-const VALID_BTC_BECH32M =
-  'bc1pgn0mhnu0aqe888sqh5mewlvt26gcr4v6d886qt3hxxfspuwpqx2q4xk59v';
+const VALID_BTC_P2PKH = BTC_ADDRESSES.mainnet.p2pkh;
+const VALID_BTC_P2SH = BTC_ADDRESSES.mainnet.p2sh;
+const VALID_BTC_BECH32 = BTC_ADDRESSES.mainnet.p2wpkh;
+const VALID_BTC_BECH32M = BTC_ADDRESSES.mainnet.p2tr;
 const VALID_LTC_P2PKH = 'LaMZFeV1XdQ6yo8AzdrUHPrgKyfFmMG53b';
 const VALID_LTC_P2SH_M = 'MT2UaUAzwxhaP6WbqkVThnQ5Shn2zYZEh6';
 const VALID_LTC_P2SH = '3LpLGam2zqr9abEhjsW7t99g81Bavt3wY7'; // legacy P2SH, starts with 3
@@ -142,6 +142,26 @@ describe('validateAny', () => {
       {label: 'Bitcoin P2SH', address: VALID_BTC_P2SH, chain: 'Bitcoin'},
       {label: 'Bitcoin Bech32', address: VALID_BTC_BECH32, chain: 'Bitcoin'},
       {label: 'Bitcoin Bech32m', address: VALID_BTC_BECH32M, chain: 'Bitcoin'},
+      {
+        label: 'Bitcoin P2WSH',
+        address: BTC_ADDRESSES.mainnet.p2wsh,
+        chain: 'Bitcoin',
+      },
+      {
+        label: 'Bitcoin P2A',
+        address: BTC_ADDRESSES.mainnet.p2a,
+        chain: 'Bitcoin',
+      },
+      {
+        label: 'Bitcoin v16 minimum',
+        address: BTC_ADDRESSES.mainnet.witnessV16MinProgram,
+        chain: 'Bitcoin',
+      },
+      {
+        label: 'Bitcoin Bech32 v2',
+        address: BTC_ADDRESSES.mainnet.witnessV2,
+        chain: 'Bitcoin',
+      },
       {label: 'Litecoin P2PKH', address: VALID_LTC_P2PKH, chain: 'Litecoin'},
       {label: 'Litecoin P2SH M', address: VALID_LTC_P2SH_M, chain: 'Litecoin'},
       {label: 'Litecoin P2SH 3', address: VALID_LTC_P2SH, chain: 'Litecoin'},
@@ -329,6 +349,18 @@ describe('validateAny', () => {
         expect(res.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
         expect(res.message).toBe('Checksum mismatch');
         expect(res.original).toBe(INVALID_BTC_P2SH);
+      }
+    });
+
+    it('does not report an out-of-range Bitcoin witness program as valid', () => {
+      const address = BTC_ADDRESSES.invalidBech32.v1Program41;
+      const res = validateAny(address);
+
+      expect(res.isValid).toBe(false);
+      if (!res.isValid) {
+        expect(res.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+        expect(res.message).toContain('2-40');
+        expect(res.original).toBe(address);
       }
     });
 
