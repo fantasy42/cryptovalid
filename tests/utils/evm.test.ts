@@ -3,20 +3,7 @@ import {describe, it, expect} from 'vite-plus/test';
 import {createValidator} from '../../src/utils/createValidator';
 import {getEVMLogic} from '../../src/utils/evm';
 import {ValidationErrorCodes} from '../../src/constants';
-import {
-  EVM_INVALID_CHECKSUM_DIGIT,
-  EVM_INVALID_CHECKSUM_LETTER,
-  EVM_INVALID_HEX,
-  EVM_INVALID_LENGTH_LONG,
-  EVM_INVALID_LENGTH_SHORT,
-  EVM_INVALID_PREFIX,
-  EVM_VALID_CHECKSUMMED,
-  EVM_VALID_LEADING_ZERO,
-  EVM_VALID_LOWERCASE,
-  EVM_VALID_UPPERCASE,
-  EVM_VALID_UPPERCASE_PREFIX,
-  EVM_ZERO_ADDRESS,
-} from '../fixtures/evm';
+import {EVM_ADDRESSES} from '../fixtures/evm';
 
 const validateGenericEVM = createValidator(getEVMLogic('GenericEVM'));
 
@@ -84,35 +71,35 @@ describe('EVM Logic validation (getEVMLogic)', () => {
 
   describe('positive cases', () => {
     it('validates a correct EIP-55 checksum address', () => {
-      const result = validateGenericEVM(EVM_VALID_CHECKSUMMED);
+      const result = validateGenericEVM(EVM_ADDRESSES.valid.checksummed);
       expect(result.isValid).toBe(true);
       if (result.isValid) {
         expect(result.type).toBe('GenericEVM');
-        expect(result.address).toBe(EVM_VALID_LOWERCASE);
+        expect(result.address).toBe(EVM_ADDRESSES.valid.lowercase);
       }
     });
 
     it('accepts all-lowercase addresses', () => {
-      const result = validateGenericEVM(EVM_VALID_LOWERCASE);
+      const result = validateGenericEVM(EVM_ADDRESSES.valid.lowercase);
       expect(result.isValid).toBe(true);
       if (result.isValid) {
-        expect(result.address).toBe(EVM_VALID_LOWERCASE);
+        expect(result.address).toBe(EVM_ADDRESSES.valid.lowercase);
       }
     });
 
     it('accepts all-uppercase hex with a lowercase 0x prefix', () => {
-      const result = validateGenericEVM(EVM_VALID_UPPERCASE);
+      const result = validateGenericEVM(EVM_ADDRESSES.valid.uppercase);
       expect(result.isValid).toBe(true);
       if (result.isValid) {
-        expect(result.address).toBe(EVM_VALID_LOWERCASE);
+        expect(result.address).toBe(EVM_ADDRESSES.valid.lowercase);
       }
     });
 
     it('accepts the 0X prefix with a mixed-case checksum', () => {
-      const result = validateGenericEVM(EVM_VALID_UPPERCASE_PREFIX);
+      const result = validateGenericEVM(EVM_ADDRESSES.valid.uppercasePrefix);
       expect(result.isValid).toBe(true);
       if (result.isValid) {
-        expect(result.address).toBe(EVM_VALID_LOWERCASE);
+        expect(result.address).toBe(EVM_ADDRESSES.valid.lowercase);
       }
     });
 
@@ -126,25 +113,27 @@ describe('EVM Logic validation (getEVMLogic)', () => {
     });
 
     it('accepts a checksummed address with leading zero nibbles', () => {
-      const result = validateGenericEVM(EVM_VALID_LEADING_ZERO);
+      const result = validateGenericEVM(EVM_ADDRESSES.valid.leadingZero);
       expect(result.isValid).toBe(true);
       if (result.isValid) {
-        expect(result.address).toBe(EVM_VALID_LEADING_ZERO.toLowerCase());
+        expect(result.address).toBe(
+          EVM_ADDRESSES.valid.leadingZero.toLowerCase()
+        );
       }
     });
 
     it('accepts the zero address as a structurally valid EVM address', () => {
-      const result = validateGenericEVM(EVM_ZERO_ADDRESS);
+      const result = validateGenericEVM(EVM_ADDRESSES.valid.zero);
       expect(result.isValid).toBe(true);
       if (result.isValid) {
-        expect(result.address).toBe(EVM_ZERO_ADDRESS);
+        expect(result.address).toBe(EVM_ADDRESSES.valid.zero);
       }
     });
   });
 
   describe('negative cases', () => {
     it('fails when a single checksum letter is incorrectly cased', () => {
-      const result = validateGenericEVM(EVM_INVALID_CHECKSUM_LETTER);
+      const result = validateGenericEVM(EVM_ADDRESSES.invalid.checksumLetter);
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
         expect(result.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
@@ -153,7 +142,7 @@ describe('EVM Logic validation (getEVMLogic)', () => {
     });
 
     it('fails when a digit change invalidates the EIP-55 checksum', () => {
-      const result = validateGenericEVM(EVM_INVALID_CHECKSUM_DIGIT);
+      const result = validateGenericEVM(EVM_ADDRESSES.invalid.checksumDigit);
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
         expect(result.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
@@ -162,7 +151,7 @@ describe('EVM Logic validation (getEVMLogic)', () => {
     });
 
     it('fails on invalid hexadecimal characters', () => {
-      const result = validateGenericEVM(EVM_INVALID_HEX);
+      const result = validateGenericEVM(EVM_ADDRESSES.invalid.hex);
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
         expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
@@ -171,7 +160,10 @@ describe('EVM Logic validation (getEVMLogic)', () => {
     });
 
     it('rejects addresses with invalid length (not 42 chars)', () => {
-      [EVM_INVALID_LENGTH_SHORT, EVM_INVALID_LENGTH_LONG].forEach((addr) => {
+      [
+        EVM_ADDRESSES.invalid.lengthShort,
+        EVM_ADDRESSES.invalid.lengthLong,
+      ].forEach((addr) => {
         const result = validateGenericEVM(addr);
         expect(result.isValid).toBe(false);
         if (!result.isValid) {
@@ -183,8 +175,8 @@ describe('EVM Logic validation (getEVMLogic)', () => {
 
     it('fails on an incorrect 0x prefix', () => {
       const wrongPrefixes = [
-        EVM_INVALID_PREFIX,
-        `xx${EVM_VALID_LOWERCASE.slice(2)}`,
+        EVM_ADDRESSES.invalid.prefix,
+        `xx${EVM_ADDRESSES.valid.lowercase.slice(2)}`,
       ];
       wrongPrefixes.forEach((addr) => {
         const result = validateGenericEVM(addr);
@@ -198,7 +190,7 @@ describe('EVM Logic validation (getEVMLogic)', () => {
     });
 
     it('treats a prefix-less 40-character hex string as an invalid length', () => {
-      const result = validateGenericEVM(EVM_VALID_LOWERCASE.slice(2));
+      const result = validateGenericEVM(EVM_ADDRESSES.valid.lowercase.slice(2));
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
         expect(result.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
@@ -208,7 +200,7 @@ describe('EVM Logic validation (getEVMLogic)', () => {
 
     it('rejects 0X prefix with an incorrect checksum', () => {
       const result = validateGenericEVM(
-        `0X${EVM_INVALID_CHECKSUM_LETTER.slice(2)}`
+        `0X${EVM_ADDRESSES.invalid.checksumLetter.slice(2)}`
       );
       expect(result.isValid).toBe(false);
       if (!result.isValid) {

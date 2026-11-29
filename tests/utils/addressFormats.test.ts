@@ -10,15 +10,7 @@ import {
   isTronAddress,
   isXRPAddress,
 } from '../../src/utils/addressFormats';
-import {
-  EVM_INVALID_CHECKSUM_LETTER,
-  EVM_VALID_CHECKSUMMED,
-  EVM_VALID_LEADING_ZERO,
-  EVM_VALID_LOWERCASE,
-  EVM_VALID_UPPERCASE,
-  EVM_VALID_UPPERCASE_PREFIX,
-  EVM_ZERO_ADDRESS,
-} from '../fixtures/evm';
+import {EVM_ADDRESSES} from '../fixtures/evm';
 import {BTC_ADDRESSES} from '../fixtures/btc';
 
 const VALID_BTC_BECH32M = BTC_ADDRESSES.mainnet.p2tr;
@@ -33,30 +25,32 @@ const VALID_XLM_MUXED =
 describe('address format predicates', () => {
   describe('EVM', () => {
     it('accepts 0x and 0X prefixes', () => {
-      expect(isEVMAddress(EVM_VALID_CHECKSUMMED)).toBe(true);
-      expect(isEVMAddress(EVM_VALID_UPPERCASE_PREFIX)).toBe(true);
+      expect(isEVMAddress(EVM_ADDRESSES.valid.checksummed)).toBe(true);
+      expect(isEVMAddress(EVM_ADDRESSES.valid.uppercasePrefix)).toBe(true);
     });
 
     it('accepts all-lowercase and all-uppercase hex', () => {
-      expect(isEVMAddress(EVM_VALID_LOWERCASE)).toBe(true);
-      expect(isEVMAddress(EVM_VALID_UPPERCASE)).toBe(true);
+      expect(isEVMAddress(EVM_ADDRESSES.valid.lowercase)).toBe(true);
+      expect(isEVMAddress(EVM_ADDRESSES.valid.uppercase)).toBe(true);
     });
 
     it('rejects wrong length, prefix, and non-hex characters', () => {
       expect(isEVMAddress('0x1234')).toBe(false);
       expect(isEVMAddress('0x' + 'a'.repeat(39))).toBe(false);
       expect(isEVMAddress('0x' + 'a'.repeat(41))).toBe(false);
-      expect(isEVMAddress('1x' + EVM_VALID_CHECKSUMMED.slice(2))).toBe(false);
+      expect(
+        isEVMAddress('1x' + EVM_ADDRESSES.valid.checksummed.slice(2))
+      ).toBe(false);
       expect(isEVMAddress('0x' + 'g'.repeat(40))).toBe(false);
     });
 
     it('accepts checksum-invalid but format-valid shapes (the router must reach the checksum)', () => {
-      expect(isEVMAddress(EVM_INVALID_CHECKSUM_LETTER)).toBe(true);
+      expect(isEVMAddress(EVM_ADDRESSES.invalid.checksumLetter)).toBe(true);
     });
 
     it('accepts leading-zero and zero addresses', () => {
-      expect(isEVMAddress(EVM_VALID_LEADING_ZERO)).toBe(true);
-      expect(isEVMAddress(EVM_ZERO_ADDRESS)).toBe(true);
+      expect(isEVMAddress(EVM_ADDRESSES.valid.leadingZero)).toBe(true);
+      expect(isEVMAddress(EVM_ADDRESSES.valid.zero)).toBe(true);
     });
   });
 
@@ -106,7 +100,7 @@ describe('address format predicates', () => {
     });
 
     it('rejects other chains and random strings', () => {
-      expect(isBitcoinAddress(EVM_VALID_CHECKSUMMED)).toBe(false);
+      expect(isBitcoinAddress(EVM_ADDRESSES.valid.checksummed)).toBe(false);
       expect(
         isBitcoinAddress('ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9w')
       ).toBe(false);
@@ -144,7 +138,7 @@ describe('address format predicates', () => {
     });
 
     it('rejects other chains', () => {
-      expect(isLitecoinAddress(EVM_VALID_CHECKSUMMED)).toBe(false);
+      expect(isLitecoinAddress(EVM_ADDRESSES.valid.checksummed)).toBe(false);
       expect(
         isLitecoinAddress('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4')
       ).toBe(false);

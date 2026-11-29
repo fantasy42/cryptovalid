@@ -7,11 +7,7 @@ import {validateAny, validateAnyBatch} from '../../src/any';
 import {ROUTES, evaluateRoutes} from '../../src/any/routes';
 import {ValidationErrorCodes} from '../../src/constants';
 import {BTC_ADDRESSES} from '../fixtures/btc';
-import {
-  EVM_INVALID_CHECKSUM_DIGIT,
-  EVM_VALID_CHECKSUMMED,
-  EVM_VALID_UPPERCASE_PREFIX,
-} from '../fixtures/evm';
+import {EVM_ADDRESSES} from '../fixtures/evm';
 
 const INVALID_BTC_P2SH = BTC_ADDRESSES.invalidBase58.checksumP2sh;
 const INVALID_LTC_P2PKH = 'LaMZFeV1XdQ6yo8AzdrUHPrgKyfFmMG53c';
@@ -45,12 +41,12 @@ const VALID_TON_USER = 'EQAs9VlT6S776tq3unJcP5Ogsj-ELLunLXuOb1EKcOQi4wJB';
 describe('validateAny', () => {
   describe('positive multi-match', () => {
     it('detects EVM address on Ethereum, BNB, and Polygon', () => {
-      const res = validateAny(EVM_VALID_CHECKSUMMED);
+      const res = validateAny(EVM_ADDRESSES.valid.checksummed);
       expect(res.isValid).toBe(true);
       if (res.isValid) {
         expect(res.chains).toEqual(['Ethereum', 'BNB', 'Polygon']);
-        expect(res.address).toBe(EVM_VALID_CHECKSUMMED.toLowerCase());
-        expect(res.original).toBe(EVM_VALID_CHECKSUMMED);
+        expect(res.address).toBe(EVM_ADDRESSES.valid.checksummed.toLowerCase());
+        expect(res.original).toBe(EVM_ADDRESSES.valid.checksummed);
       }
     });
 
@@ -171,7 +167,11 @@ describe('validateAny', () => {
         address: VALID_LTC_BECH32M,
         chain: 'Litecoin',
       },
-      {label: 'Ethereum', address: EVM_VALID_CHECKSUMMED, chain: 'Ethereum'},
+      {
+        label: 'Ethereum',
+        address: EVM_ADDRESSES.valid.checksummed,
+        chain: 'Ethereum',
+      },
       {label: 'Solana 32-byte', address: '1'.repeat(32), chain: 'Solana'},
       {label: 'Solana 43-char', address: VALID_SOL, chain: 'Solana'},
       {label: 'Solana 44-char', address: VALID_SOL_44, chain: 'Solana'},
@@ -215,7 +215,7 @@ describe('validateAny', () => {
     });
 
     it('routes the uppercase 0X EVM prefix and normalizes the address', () => {
-      const address = EVM_VALID_UPPERCASE_PREFIX;
+      const address = EVM_ADDRESSES.valid.uppercasePrefix;
       const res = validateAny(address);
       expect(res.isValid).toBe(true);
       if (res.isValid) {
@@ -257,9 +257,10 @@ describe('validateAny', () => {
     });
 
     it('returns the trimmed input as original', () => {
-      const res = validateAny(`  ${EVM_VALID_CHECKSUMMED}  `);
+      const res = validateAny(`  ${EVM_ADDRESSES.valid.checksummed}  `);
       expect(res.isValid).toBe(true);
-      if (res.isValid) expect(res.original).toBe(EVM_VALID_CHECKSUMMED);
+      if (res.isValid)
+        expect(res.original).toBe(EVM_ADDRESSES.valid.checksummed);
     });
   });
 
@@ -333,12 +334,12 @@ describe('validateAny', () => {
 
   describe('negative - matched route but invalid', () => {
     it('returns EVM checksum error for invalid EIP‑55 address', () => {
-      const res = validateAny(EVM_INVALID_CHECKSUM_DIGIT);
+      const res = validateAny(EVM_ADDRESSES.invalid.checksumDigit);
       expect(res.isValid).toBe(false);
       if (!res.isValid) {
         expect(res.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
         expect(res.message).toContain('checksum');
-        expect(res.original).toBe(EVM_INVALID_CHECKSUM_DIGIT);
+        expect(res.original).toBe(EVM_ADDRESSES.invalid.checksumDigit);
       }
     });
 
@@ -575,10 +576,10 @@ describe('validateAny', () => {
 describe('validateAnyBatch', () => {
   it('processes a mix of valid and invalid items', () => {
     const results = validateAnyBatch([
-      EVM_VALID_CHECKSUMMED,
+      EVM_ADDRESSES.valid.checksummed,
       'garbage',
       {address: VALID_BTC_BECH32, id: 'btc-field'},
-      EVM_INVALID_CHECKSUM_DIGIT,
+      EVM_ADDRESSES.invalid.checksumDigit,
     ]);
 
     expect(results).toHaveLength(4);
@@ -589,7 +590,7 @@ describe('validateAnyBatch', () => {
       expect(results[0].chains).toContain('Ethereum');
       expect(results[0].index).toBe(0);
       expect(results[0].id).toBeUndefined();
-      expect(results[0].original).toBe(EVM_VALID_CHECKSUMMED);
+      expect(results[0].original).toBe(EVM_ADDRESSES.valid.checksummed);
     }
 
     // garbage
@@ -613,7 +614,7 @@ describe('validateAnyBatch', () => {
     if (!results[3].isValid) {
       expect(results[3].code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
       expect(results[3].index).toBe(3);
-      expect(results[3].original).toBe(EVM_INVALID_CHECKSUM_DIGIT);
+      expect(results[3].original).toBe(EVM_ADDRESSES.invalid.checksumDigit);
     }
   });
 
@@ -638,8 +639,10 @@ describe('validateAnyBatch', () => {
   });
 
   it('trims the original input', () => {
-    const results = validateAnyBatch([`  ${EVM_VALID_CHECKSUMMED}  `]);
-    expect(results[0].original).toBe(EVM_VALID_CHECKSUMMED);
+    const results = validateAnyBatch([
+      `  ${EVM_ADDRESSES.valid.checksummed}  `,
+    ]);
+    expect(results[0].original).toBe(EVM_ADDRESSES.valid.checksummed);
   });
 
   it('returns chain-specific failures with the trimmed original', () => {
@@ -655,14 +658,14 @@ describe('validateAnyBatch', () => {
   });
 
   it('keeps single and batch original consistent', () => {
-    const input = `  ${EVM_VALID_CHECKSUMMED}  `;
+    const input = `  ${EVM_ADDRESSES.valid.checksummed}  `;
     const single = validateAny(input);
     const [batched] = validateAnyBatch([input]);
 
     expect(single.isValid).toBe(true);
     expect(batched.isValid).toBe(true);
     expect(batched.original).toBe(single.original);
-    expect(batched.original).toBe(EVM_VALID_CHECKSUMMED);
+    expect(batched.original).toBe(EVM_ADDRESSES.valid.checksummed);
   });
 
   it('omits id for strings and includes it for objects', () => {
