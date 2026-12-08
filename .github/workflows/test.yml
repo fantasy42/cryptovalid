@@ -39,6 +39,9 @@ jobs:
       - name: Run checks
         run: vp check --deny-warnings
 
+      - name: Check generated documentation
+        run: vp run docs:check
+
       - name: Run tests
         run: vp test
 
