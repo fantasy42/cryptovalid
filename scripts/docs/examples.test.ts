@@ -1,0 +1,191 @@
+import type {
+  ChainDoc,
+  EntryDoc,
+  ExportDoc,
+  FormatDoc,
+} from '../../docs/catalog/types.ts';
+import type {ValidationResult} from '../../src/types.ts';
+
+import {describe, expect, it} from 'vite-plus/test';
+
+import {ENTRY_DOCS} from '../../docs/catalog/index.ts';
+import {ENTRIES} from '../entries.ts';
+
+type Validator = (address: string) => ValidationResult<string>;
+
+interface FormatCase {
+  entry: EntryDoc;
+  format: FormatDoc<string>;
+  validatorName: string;
+  label: string;
+}
+
+interface AliasCase {
+  entry: EntryDoc;
+  aliasName: string;
+  aliasOf: string;
+  label: string;
+}
+
+const ENTRY_SOURCES: Readonly<Record<string, string>> = ENTRIES;
+
+const moduleCache = new Map<string, Record<string, unknown>>();
+
+async function loadEntryModule(id: string): Promise<Record<string, unknown>> {
+  const cached = moduleCache.get(id);
+
+  if (cached) {
+    return cached;
+  }
+
+  if (!Object.hasOwn(ENTRY_SOURCES, id)) {
+    throw new Error(`Entry "${id}" is not registered in scripts/entries.ts.`);
+  }
+
+  const module = (await import(
+    /* @vite-ignore */ `../../${ENTRY_SOURCES[id]}`
+  )) as Record<string, unknown>;
+
+  moduleCache.set(id, module);
+  return module;
+}
+
+function findChainDoc(id: string): ChainDoc {
+  const doc = ENTRY_DOCS.find(
+    (entry): entry is ChainDoc => entry.kind === 'chain' && entry.id === id
+  );
+
+  if (!doc) {
+    throw new Error(`Catalog has no chain entry "${id}".`);
+  }
+
+  return doc;
+}
+
+function formatsFor(doc: EntryDoc): readonly FormatDoc<string>[] {
+  return doc.kind === 'chain' ? doc.formats : findChainDoc(doc.target).formats;
+}
+
+function primaryExport(doc: EntryDoc): ExportDoc {
+  const kind = doc.kind === 'chain' ? 'validator' : 'alias';
+  const exportDoc = doc.exports.find((item) => item.kind === kind);
+
+  if (!exportDoc) {
+    throw new Error(`Entry "${doc.id}" must include a "${kind}" export.`);
+  }
+
+  return exportDoc;
+}
+
+function findExportOwner(name: string): EntryDoc {
+  const owner = ENTRY_DOCS.find((entry) =>
+    entry.exports.some((exportDoc) => exportDoc.name === name)
+  );
+
+  if (!owner) {
+    throw new Error(`No catalog entry documents export "${name}".`);
+  }
+
+  return owner;
+}
+
+const formatCases: readonly FormatCase[] = ENTRY_DOCS.flatMap((entry) =>
+  formatsFor(entry).map((format) => ({
+    entry,
+    format,
+    validatorName: primaryExport(entry).name,
+    label: `${entry.id} / ${format.id}`,
+  }))
+);
+
+const aliasCases: readonly AliasCase[] = ENTRY_DOCS.flatMap((entry) =>
+  entry.exports.flatMap((exportDoc) => {
+    if (exportDoc.kind !== 'alias' || exportDoc.aliasOf === undefined) {
+      return [];
+    }
+
+    return [
+      {
+        entry,
+        aliasName: exportDoc.name,
+        aliasOf: exportDoc.aliasOf,
+        label: `${entry.id} / ${exportDoc.name} -> ${exportDoc.aliasOf}`,
+      },
+    ];
+  })
+);
+
+describe('catalog examples', () => {
+  it.each(formatCases)('$label', async ({entry, format, validatorName}) => {
+    const module = await loadEntryModule(entry.id);
+    const validate = module[validatorName] as Validator | undefined;
+
+    expect(
+      validate,
+      `Entry "${entry.id}" must export the validator "${validatorName}".`
+    ).toBeTypeOf('function');
+
+    if (!validate) {
+      return;
+    }
+
+    for (const address of format.examples.valid) {
+      const description = `"${entry.id}" format "${format.id}" must accept "${address}" as ${format.resultType}.`;
+      const result = validate(address);
+
+      expect(result.isValid, description).toBe(true);
+
+      if (result.isValid) {
+        expect(result.type, description).toBe(format.resultType);
+      }
+    }
+
+    for (const example of format.examples.invalid) {
+      const description = `"${entry.id}" format "${format.id}" must reject "${example.address}" with ${example.code}.`;
+      const result = validate(example.address);
+
+      expect(result.isValid, description).toBe(false);
+
+      if (!result.isValid) {
+        expect(result.code, description).toBe(example.code);
+      }
+    }
+  });
+});
+
+describe('alias exports', () => {
+  it.each(aliasCases)('$label', async ({entry, aliasName, aliasOf}) => {
+    const aliasModule = await loadEntryModule(entry.id);
+    const aliasValidator = aliasModule[aliasName] as Validator | undefined;
+    const owner = findExportOwner(aliasOf);
+    const ownerModule = await loadEntryModule(owner.id);
+    const targetValidator = ownerModule[aliasOf] as Validator | undefined;
+
+    expect(
+      aliasValidator,
+      `Entry "${entry.id}" must export the alias "${aliasName}".`
+    ).toBeTypeOf('function');
+    expect(
+      targetValidator,
+      `Entry "${owner.id}" must export "${aliasOf}".`
+    ).toBeTypeOf('function');
+
+    if (!aliasValidator || !targetValidator) {
+      return;
+    }
+
+    for (const format of formatsFor(entry)) {
+      const addresses = [
+        ...format.examples.valid,
+        ...format.examples.invalid.map((example) => example.address),
+      ];
+
+      for (const address of addresses) {
+        expect(
+          aliasValidator(address),
+          `"${aliasName}" must match "${aliasOf}" for "${address}".`
+        ).toEqual(targetValidator(address));
+      }
+    }
+  });
+});
