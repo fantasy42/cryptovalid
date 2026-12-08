@@ -8,12 +8,12 @@ the committed reference pages.
 
 Releases follow Semantic Versioning.
 
-- Until `1.0.0`, a breaking change bumps the minor version; patch releases do
-  not break documented behavior.
+- Until `1.0.0`, this repository treats a breaking change as a minor bump;
+  patch releases do not break documented behavior.
 - From `1.0.0`, a breaking change bumps the major version.
 - Adding a chain validator, format, alias, error code, or compatible result
-  field is additive and ships in a minor release. Adding a route or changing
-  route order is governed by the router contract below.
+  field is additive for direct-validator callers and ships in a minor release.
+  Adding or changing a router route is governed by the router contract below.
 - For a direct validator, accepting an additional address format is compatible.
 - Rejecting an address that a previous release accepted is a breaking change.
 - Changing a success `type` value, the canonical `address` form, or the shape of
@@ -61,19 +61,21 @@ on the result. Call it out in the release notes.
 - Generated reference pages under `docs/reference/` are committed. Every release
   tag contains the pages for that release.
 - This documentation system starts with the release that introduces it. Earlier
-  tags contain only the README, the shipped `.d.ts` JSDoc, and GitHub release
-  notes.
-- Links inside `docs/` are relative, so a page opened at a tag stays inside that
-  tag.
-- README documentation links point to `master` because npm renders the README
-  outside a tag. For the version you installed, replace `master` with the
-  matching `v<version>` tag.
+  releases document only the README, the JSDoc in the published declarations,
+  and GitHub release notes.
+- Cross-links between documentation pages, including the generated Source
+  links, are relative, so a page opened at a tag stays inside that tag. External
+  references are absolute; generated repository references use `master`.
+- README documentation links point to `master` so they resolve on npm; for the
+  version you installed, replace `master` with the matching `v<version>` tag.
+- JSDoc `@see` links also target `master`; substitute the installed
+  `v<version>` tag to read the matching reference page.
 - From the release that ships this documentation system, the shipped `.d.ts` is
   the in-editor reference. Public JSDoc links to the reference page with
   `@see`; use the installed declaration for a summary and the tag's page for the
   full contract.
 - Generated pages contain no package version, timestamp, or local path, so a
-  page changes only when the documented behavior changes.
+  page changes only when the documented content changes.
 
 ## Changelog
 

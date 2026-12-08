@@ -94,7 +94,7 @@ weaken or remove it.
 | `notVerified` | Yes | Includes the shared statements described below. |
 | `limitations` | Yes | Entry-level limitations. An empty array renders the standard fallback sentence. |
 | `references` | Yes | At least one; every URL must be absolute HTTPS and unique within the document. |
-| `related` | No | Catalog ids rendered as links. Use existing ids; an unknown id renders as code. |
+| `related` | No | Catalog ids rendered as links. Use existing ids; the catalog test rejects an unknown id. |
 
 For `kind: 'alias'` exports, `aliasOf` is required and must name a `validator` or
 `alias` export in the same entry or in the target chain; a batch export is not a
@@ -110,9 +110,9 @@ valid target. `aliasOf` is only valid on `kind: 'alias'`; batch exports use
 | `resultType` | Yes | The exact value returned in `result.type` on success. It must belong to the chain's address-type union. |
 | `summary` | Yes | One sentence, at most 240 characters, shown under the format heading. |
 | `encoding` | Yes | For example `Base58Check`, `Bech32`, `Bech32m`, `Hex`, `Base32`. |
-| `checks` | Yes | At least one short phrase describing checks the validator actually performs. Do not list checks that only the standard requires. |
+| `checks` | Yes | At least one short phrase describing checks the format actually performs. Do not list checks that only the standard requires. |
 | `checksum` | Yes | `'none'`, `'verified'`, or `'conditional'`. |
-| `checksumNote` | Conditional only | Required when `checksum` is `'conditional'`; describe the exact condition. |
+| `checksumNote` | Conditional only | Required when `checksum` is `'conditional'`; not allowed otherwise. Describe the exact condition. |
 | `network` | Yes | `{scope, note?}`; see the network table below. |
 | `canonicalization` | Yes | `'preserved'`, `'lowercase'`, or `'evm-normalized'`. |
 | `limitations` | No | Known gaps for this format. Empty renders no format limitation line. |
@@ -121,21 +121,26 @@ valid target. `aliasOf` is only valid on `kind: 'alias'`; batch exports use
 
 ### Network scope
 
+`network.scope` describes one format, not the validator: a single validator can
+document formats in different scopes (TON does). Choose the scope that matches
+the addresses this format accepts.
+
 | Scope | When to use it | Note |
 | --- | --- | --- |
-| `mainnet-only` | The validator rejects testnet and other networks, for example Bitcoin and Litecoin. | Optional. State what the address encodes when it helps a reader. |
-| `testnet-only` | The validator accepts only testnet forms. No current entry uses this. | Optional. |
-| `mainnet-and-testnet` | One validator accepts both and the address or tag distinguishes them, for example TON user-friendly formats. | Required. Explain what selects mainnet versus testnet. |
-| `network-agnostic` | The address has no network field, for example EVM, Solana, TRON, Stellar, or XRP classic. | Required. Name the chains that share the format and why validation cannot choose a network. |
+| `mainnet-only` | The format is accepted only for mainnet, for example Bitcoin and Litecoin, the TON mainnet user-friendly tags, and XRP X-Addresses. | Optional. State what the address encodes when it helps a reader. |
+| `testnet-only` | The format is accepted only for testnet forms, for example the TON testnet user-friendly tags. | Optional. |
+| `mainnet-and-testnet` | One format accepts both and the address or tag distinguishes them. No current format uses this; TON models the two networks as separate formats because the result type differs. | Required. Explain what selects mainnet versus testnet. |
+| `network-agnostic` | The address has no network field, for example EVM, Solana, TRON, Stellar, XRP classic, and TON raw. | Required. Name the chains that share the format and why validation cannot choose a network. |
 
 Do not write "mainnet" for a format that does not encode a network. That claim
-is wrong for the EVM family, Solana, TRON, Stellar, and XRP classic addresses.
+is wrong for the EVM family, Solana, TRON, Stellar, XRP classic, and TON raw
+addresses.
 
 ### Checksum kind
 
 | Kind | Meaning | Shared statement |
 | --- | --- | --- |
-| `none` | The validator performs no checksum check. List the structural checks in `checks` and the gap in `limitations`. | Do not add `CHECKSUM_NOT_OWNERSHIP` for this format alone. |
+| `none` | The format performs no checksum check. List the structural checks in `checks` and the gap in `limitations`. | Do not add `CHECKSUM_NOT_OWNERSHIP` for this format alone. |
 | `verified` | The checksum is checked for every accepted input. | Add `CHECKSUM_NOT_OWNERSHIP` to the entry's `notVerified`. |
 | `conditional` | The checksum is checked only when a condition holds. `checksumNote` is required. | Add `CHECKSUM_NOT_OWNERSHIP` to the entry's `notVerified`. |
 
@@ -167,8 +172,8 @@ sentences:
 - `ALIAS_NOT_VERIFIED` is required on every token-alias document.
 - `REPO_BLOB` builds source references for the current default branch.
 
-Validation compares these strings by identity, so import them; do not retype
-them.
+Validation compares the exact string values, so import the constants to keep the
+shared wording single-sourced; a retyped copy is not tied to the source.
 
 ### Examples
 
@@ -213,15 +218,18 @@ Rules that validation and tests enforce:
 - An alias is allowed only when the target chain has exactly one format. This
   keeps the documented success `type` unambiguous.
 - `aliasOf` must resolve to an export in the same entry or in the target chain.
-- Every alias document includes `COMMON_NOT_VERIFIED` and
+- Every token-alias document includes `COMMON_NOT_VERIFIED` and
   `ALIAS_NOT_VERIFIED`, plus `CHECKSUM_NOT_OWNERSHIP` when the target checks a
-  checksum.
+  checksum. A same-file alias lives in its chain document and uses that
+  document's statements.
 - The alias equality test runs the alias and its target export on every example
   of the target format and requires identical results.
-- An alias page renders the target chain's formats and merges the target
+- A token-alias page renders the target chain's formats and merges the target
   chain's references after its own; it never copies a separate format table.
-- A token-alias entry documents a network limitation when the token exists on
-  several networks, so a reader can pick the right alias.
+
+When a token exists on several networks, add a limitation that names the
+network the alias covers so a reader can choose the right one. This is a
+content rule; no test checks the wording.
 
 ### Router
 
@@ -239,8 +247,9 @@ Rules that validation and tests enforce:
   examples declare the exact failure `code`. The example test compares the full
   arrays, so route order changes are visible in the diff.
 - Changing route order, route membership, multi-match behavior, or first-failure
-  precedence is a behavior change; update `docs/security-model.md` and
-  `docs/versioning.md` and call it out in the release notes.
+  precedence is a behavior change; update `docs/security-model.md` when the
+  guarantee text changes and call the change out in the release notes. Update
+  `docs/versioning.md` only when the router contract itself changes.
 
 ### Error codes
 
@@ -250,8 +259,9 @@ Rules that validation and tests enforce:
   same order. `scripts/docs/catalog.test.ts` asserts that the description order
   equals `Object.keys(ValidationErrorCodes)`.
 - The constants page and the README error table are generated; do not edit them.
-- Adding a code is compatible. Renaming or removing a code is breaking; record
-  it in `docs/versioning.md` and the release notes.
+- Adding a code is compatible. Renaming or removing a code is breaking; call it
+  out in the release notes. Update `docs/versioning.md` only if the error-code
+  policy changes.
 - If a new code changes the failure categories in `docs/security-model.md`,
   update that table too.
 
@@ -287,7 +297,7 @@ Rules that validation and tests enforce:
    limitations. Keep the JSDoc and the catalog in agreement.
 10. Run `vp test scripts/docs`. This validates the catalog, executes every
     example, checks export parity and chain-label coverage, and checks the JSDoc
-    link.
+    and documentation links.
 11. Run `vp run docs:gen`, review the new page and README rows, and commit the
     catalog together with the regenerated files.
 12. Update the network and checksum tables in `docs/security-model.md` if the
@@ -302,9 +312,9 @@ Rules that validation and tests enforce:
    `checksumNote`, `network`, `canonicalization`, and `limitations`.
 3. Update the catalog examples if a vector or error code changed.
 4. Run `vp test scripts/docs`, then `vp run docs:gen`.
-5. Rejecting an address that previously passed is a breaking change. Record it
-   in `docs/versioning.md` and the release notes. Accepting a new format is
-   additive.
+5. Rejecting an address that previously passed is a breaking change. Call it out
+   in the release notes; update `docs/versioning.md` only if the compatibility
+   policy changes. Accepting a new format is additive.
 
 ### Add or change a format
 
@@ -350,8 +360,8 @@ Rules that validation and tests enforce:
 5. Update `src/any/types.ts` only when a chain label is new, then add the
    chain's catalog entry and coverage.
 6. Run `vp test scripts/docs`, `vp test tests/any`, and `vp run docs:gen`.
-7. Router behavior is contract; update `docs/security-model.md` and
-   `docs/versioning.md` when order or precedence changes.
+7. Router behavior is contract; update `docs/security-model.md` when order or
+   precedence changes and call the change out in the release notes.
 
 ### Add or change an error code
 
@@ -362,7 +372,8 @@ Rules that validation and tests enforce:
    out-of-order description.
 4. Run `vp run docs:gen`; the constants page and README table regenerate.
 5. Update `docs/security-model.md` if the code changes the documented failure
-   categories, and `docs/versioning.md` for a rename or removal.
+   categories. Call a rename or removal out in the release notes; update
+   `docs/versioning.md` only if the policy changes.
 
 ### Change documented text only
 
@@ -376,7 +387,7 @@ Edit the catalog and run `vp test scripts/docs`, `vp run docs:gen`, and
 | --- | --- |
 | `vp run docs:gen` | Regenerate `docs/reference/` and the three README tables. |
 | `vp run docs:check` | Compare generated output with disk without writing. |
-| `vp test scripts/docs` | Validate the catalog, render it, execute examples, and check generator behavior. |
+| `vp test scripts/docs` | Validate the catalog, render it, execute examples, check generator behavior, and check documentation links. |
 | `vp test` | Includes the real-repository `generateDocs({check: true})` guard. |
 
 Every generated file starts with:
@@ -391,11 +402,12 @@ Every generated file starts with:
   file in `docs/reference` is a hard error; move it outside that directory.
 - Output is deterministic: stable order, LF line endings, no timestamps, no
   package version, and no local paths.
-- README markers must appear exactly once each, in order, with no nesting.
-  README must use LF line endings.
-- `docs:check` reports every stale, missing, or unexpected file and every
-  README drift in one message. `vp test` also runs the real-repository check, so
-  a stale page fails the ordinary suite as well.
+- README markers must appear exactly once each, with no nesting, and each start
+  marker must precede its end marker. README must use LF line endings.
+- `docs:check` reports every stale, missing, or out-of-date generated file and
+  every README drift in one message. A non-generated file in `docs/reference` is
+  a separate hard error. `vp test` also runs the real-repository check, so a
+  stale page fails the ordinary suite as well.
 - A catalog validation error is reported before any write. The repository is
   left untouched.
 
@@ -409,12 +421,12 @@ Every generated file starts with:
 | Checksum honesty | `none`, `verified`, and `conditional` match the code; conditional notes state the condition; the checksum statement is present. |
 | Canonical form | `address` behavior in the example test matches the selected canonical form. |
 | Example quality | Valid examples return the declared type; invalid examples return the exact code for the stated reason, not an unrelated prevalidation failure. |
-| Aliases | Target is a single-format chain; `aliasOf` resolves; alias results equal the target export; alias statements are present. |
+| Aliases | Target is a single-format chain; `aliasOf` resolves; alias results equal the target export; token-alias statements are present. |
 | Router | Routes cover every `SupportedChain`; summaries align; examples pin exact `chains` arrays and failure codes. |
 | Error codes | One description per code, in declaration order; generated README and page agree. |
 | References | Primary sources, HTTPS, unique per document, no invented URLs. |
 | JSDoc | Short summary, `@param`, `@returns`, `@see` absolute page URL, `@throws` on batches, no `@remarks`, no duplicated format table. |
-| Security and versioning | A changed guarantee is reflected in `docs/security-model.md`; a breaking change is recorded in `docs/versioning.md` and the release notes. |
+| Security and versioning | A changed guarantee is reflected in `docs/security-model.md`; a breaking change is called out in the release notes and `docs/versioning.md` changes only when the policy changes. |
 | Generated output | `vp run docs:gen` was run, generated files are committed with the catalog, and `vp run docs:check` passes. |
 
 ## Final checklist

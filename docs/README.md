@@ -34,13 +34,14 @@ generated from it.
 | --- | --- |
 | `vp run docs:gen` | Regenerate `docs/reference/` and the three README tables. |
 | `vp run docs:check` | Verify the generated files are current without writing. |
-| `vp test scripts/docs` | Run the catalog, renderer, example, and generator tests. |
+| `vp test scripts/docs` | Run catalog validation, renderer, example, generator, and link tests. |
 
 Run `docs:gen` after any catalog change, then commit the catalog and generated
 files together. `docs:check` verifies the same output without writing; the
 generator's real-repository test runs under `vp test`, so a stale page fails the
-ordinary suite as well. Both modes fail on stale, missing, or unexpected files
-in `docs/reference` and on README block drift.
+ordinary suite as well. Check mode fails on stale, missing, or out-of-date
+generated files and on README block drift; write mode repairs those. Both modes
+fail on a non-generated file in `docs/reference` or an invalid catalog.
 
 ## Generated files
 
@@ -60,14 +61,15 @@ Every generated file starts with:
 
 ## Reading a pinned release
 
-Links inside `docs/` are relative, so a page opened at a git tag stays inside
-that tag. README documentation links point to `master` because npm renders the
-README outside a tag; for the version you installed, replace `master` with the
-matching `v<version>` tag.
+Cross-links between documentation pages, including the generated Source links,
+are relative, so a page opened at a git tag stays inside that tag. External
+reference links are absolute; generated repository references use `master`.
+README documentation links point to `master` so they resolve on npm; for the
+version you installed, replace `master` with the matching `v<version>` tag.
 
 Reference pages are committed from the release that introduces this system
-onward. Earlier tags contain only the README, the shipped `.d.ts`, and GitHub
-release notes.
+onward. Earlier releases document only the README, the JSDoc in the published
+declarations, and GitHub release notes.
 
 ## Contributing
 

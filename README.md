@@ -308,7 +308,7 @@ The generated reference documents every validator, format, checksum, network sco
 - [Versioning and documentation policy](https://github.com/fantasy42/cryptovalid/blob/master/docs/versioning.md)
 - [Documentation map](https://github.com/fantasy42/cryptovalid/blob/master/docs/README.md)
 
-For the version you installed, replace `master` with the matching `v<version>` tag in documentation URLs, for example `https://github.com/fantasy42/cryptovalid/blob/v0.7.0/docs/reference/btc.md`.
+For the version you installed, replace `master` with the matching `v<version>` tag in these URLs, for example `https://github.com/fantasy42/cryptovalid/blob/vX.Y.Z/docs/reference/btc.md`.
 
 ## Security
 

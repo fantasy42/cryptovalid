@@ -2,7 +2,7 @@
 
 First off, thank you for considering contributing to `cryptovalid`! It is people like you who make this tool better for everyone.
 
-For the public API, read the [README](../README.md). For repository invariants, code conventions, and the chain checklist, read [AGENTS.md](../AGENTS.md). For adding or changing a validator, format, alias, route, error code, or documented fact, follow the [authoring guide](../docs/authoring.md).
+For the public API, read the [README](../README.md). For repository invariants and code conventions, read [AGENTS.md](../AGENTS.md). For adding or changing a validator, format, alias, route, error code, or documented fact, follow the [authoring guide](../docs/authoring.md).
 
 ## Getting Started
 

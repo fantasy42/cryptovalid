@@ -16,11 +16,11 @@ After the shared input checks pass, a validator returns `isValid: true` only
 when the input matches one of the formats documented for that entry.
 
 - The string uses the documented alphabet, prefix, length, and payload shape.
-- Where the format defines a checksum, the checksum is consistent with the
-  decoded payload. This covers Base58Check, Bech32, Bech32m, EIP-55 for
-  mixed-case EVM input, CRC16-XModem, and the TON CRC16 variant.
-- The success result reports a documented `type`, a canonical `address` where
-  one exists, and the trimmed `original`.
+- Where the format defines a checksum, it is verified: Base58Check, Bech32,
+  Bech32m, EIP-55 for mixed-case EVM input, CRC16-XModem, and the TON CRC16
+  variant.
+- The success result reports a documented `type` (or the router's `chains`), a
+  canonical `address` where one exists, and the trimmed `original`.
 - A malformed address fails with a stable `code`; validators do not throw for
   address strings.
 
@@ -53,9 +53,9 @@ validator can enforce only what the address encodes.
 | [Ethereum](reference/eth.md), [BNB Smart Chain](reference/bnb.md), [Polygon](reference/polygon.md) | Network-agnostic | No network field. The same 20-byte value is valid on every EVM-compatible chain. |
 | [Solana](reference/sol.md) | Network-agnostic | No network field. The same 32-byte key format is used on mainnet and its test clusters. |
 | [TRON](reference/trx.md) | Network-agnostic | Version byte `0x41` is shared by mainnet, Shasta, and Nile. |
-| [XRP](reference/xrp.md) | Classic: network-agnostic; X-Address: mainnet only | Classic `r...` addresses are shared across XRP Ledger networks. X-Addresses accept only version bytes `0x05 0x44`; testnet X-Addresses (`T...`) are rejected. |
+| [XRP](reference/xrp.md) | Classic: network-agnostic; X-Address: mainnet form only | Classic `r...` addresses are shared across XRP Ledger networks. X-Addresses accept only version bytes `0x05 0x44`; testnet X-Addresses (`0x04 0x93`, `T...`) are rejected. The prefix is a labelling convention, not a ledger restriction. |
 | [Stellar](reference/xlm.md) | Network-agnostic | Mainnet and testnet use the same `G...` and `M...` formats. |
-| [TON](reference/ton.md) | Raw: network-agnostic; user-friendly: mainnet or testnet | Raw addresses have no network field. User-friendly addresses carry a mainnet/testnet flag that the validator checks. |
+| [TON](reference/ton.md) | Raw: network-agnostic; user-friendly: mainnet-only or testnet-only per format | Raw addresses have no network field. Each user-friendly format carries a mainnet/testnet flag that the validator checks. |
 
 ## Checksum coverage
 
@@ -65,7 +65,7 @@ but it is not a signature and does not authenticate an address.
 | Entry | Checksum | Caveat |
 | --- | --- | --- |
 | Bitcoin | Base58Check; Bech32/Bech32m | Verified for every documented format. |
-| Litecoin | Base58Check; Bech32/Bech32m | Verified, but the 90-character cap is not enforced (decoding accepts up to 1023 characters) and the Bech32m v1+ witness-program length is not range-checked. |
+| Litecoin | Base58Check; Bech32/Bech32m | Verified, but the 90-character cap is not enforced (only the shared 256-character input cap applies) and the Bech32m v1+ witness-program length is not range-checked. |
 | Ethereum, BNB Smart Chain, Polygon | EIP-55, conditional | Verified only when the 40 hex characters mix upper and lower case. All-lowercase and all-uppercase input is accepted without checksum verification. |
 | Solana | None | No checksum and no on-curve check. |
 | TRON | Base58Check | Verified. |
@@ -83,7 +83,7 @@ Every entry applies the same prevalidation before chain-specific checks:
 | Not a string (`null`, `undefined`, number, object) | `NULL_OR_UNDEFINED` |
 | Empty or whitespace-only after trimming | `EMPTY` |
 | More than 256 characters after trimming | `TOO_LONG` |
-| Any character outside printable ASCII (codes 32-126) | `INVALID_CHARACTERS` |
+| Any character in the trimmed input outside printable ASCII (codes 32-126) | `INVALID_CHARACTERS` |
 
 - Input is trimmed before validation. On success and failure, `original` is the
   trimmed input; non-string input has `original: ''`.
@@ -144,8 +144,8 @@ both addresses, so validation cannot detect the relationship.
 - Send a small test transfer before a large one when the destination is new.
 - Do not copy addresses from transaction history or chat. Treat every pasted
   address as untrusted.
-- Non-ASCII input is rejected, which blocks many homoglyph and zero-width
-  tricks. ASCII lookalikes and copied addresses remain a risk.
+- After trimming, non-ASCII input is rejected, which blocks many homoglyph and
+  zero-width tricks. ASCII lookalikes and copied addresses remain a risk.
 
 ## Reporting a vulnerability
 
