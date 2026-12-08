@@ -9,6 +9,8 @@ import type {ValidationResult} from '../../src/types.ts';
 import {describe, expect, it} from 'vite-plus/test';
 
 import {ENTRY_DOCS} from '../../docs/catalog/index.ts';
+import {router} from '../../docs/catalog/router.ts';
+import {validateAny} from '../../src/any/index.ts';
 import {ENTRIES} from '../entries.ts';
 
 type Validator = (address: string) => ValidationResult<string>;
@@ -115,6 +117,18 @@ const aliasCases: readonly AliasCase[] = ENTRY_DOCS.flatMap((entry) =>
   })
 );
 
+const routerValidCases = router.examples.valid.map((example) => ({
+  address: example.address,
+  chains: example.chains,
+  label: `${example.address} -> ${example.chains.join(', ')}`,
+}));
+
+const routerInvalidCases = router.examples.invalid.map((example) => ({
+  address: example.address,
+  code: example.code,
+  label: `${example.address} -> ${example.code}`,
+}));
+
 describe('catalog examples', () => {
   it.each(formatCases)('$label', async ({entry, format, validatorName}) => {
     const module = await loadEntryModule(entry.id);
@@ -186,6 +200,30 @@ describe('alias exports', () => {
           `"${aliasName}" must match "${aliasOf}" for "${address}".`
         ).toEqual(targetValidator(address));
       }
+    }
+  });
+});
+
+describe('router examples', () => {
+  it.each(routerValidCases)('$label', ({address, chains}) => {
+    const description = `Router must accept "${address}" on ${chains.join(', ')}.`;
+    const result = validateAny(address);
+
+    expect(result.isValid, description).toBe(true);
+
+    if (result.isValid) {
+      expect(result.chains, description).toEqual(chains);
+    }
+  });
+
+  it.each(routerInvalidCases)('$label', ({address, code}) => {
+    const description = `Router must reject "${address}" with ${code}.`;
+    const result = validateAny(address);
+
+    expect(result.isValid, description).toBe(false);
+
+    if (!result.isValid) {
+      expect(result.code, description).toBe(code);
     }
   });
 });
