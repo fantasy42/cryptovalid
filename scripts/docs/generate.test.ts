@@ -1,4 +1,5 @@
 import type {Catalog, ChainDoc} from '../../docs/catalog/types.ts';
+import type {ReadmeBlock} from './render.ts';
 
 import {afterEach, describe, expect, it} from 'vite-plus/test';
 import {mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
@@ -33,21 +34,23 @@ function getChain(catalog: Catalog, id: string): ChainDoc {
 }
 
 function fixtureReadme(): string {
-  const blocks = Object.values(README_BLOCK_MARKERS).flatMap(({start, end}) => [
-    start,
-    end,
-  ]);
+  const blocks = Object.keys(README_BLOCK_MARKERS) as ReadmeBlock[];
+  const lines = ['# Fixture README', '', 'Intro prose.', ''];
 
-  return [
-    '# Fixture README',
-    '',
-    'Intro prose.',
-    '',
-    ...blocks,
-    '',
-    'Outro prose.',
-    '',
-  ].join('\n');
+  for (const [index, block] of blocks.entries()) {
+    const {start, end} = README_BLOCK_MARKERS[block];
+    lines.push(start, `stale ${block} block`, end);
+
+    const next = blocks[index + 1];
+
+    if (next !== undefined) {
+      lines.push('', `Prose between ${block} and ${next}.`, '');
+    }
+  }
+
+  lines.push('', 'Outro prose.', '');
+
+  return lines.join('\n');
 }
 
 async function createRoot(readme = fixtureReadme()): Promise<string> {
@@ -79,6 +82,16 @@ async function readReferenceSnapshot(
   }
 
   return snapshot;
+}
+
+async function rejectionMessage(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  throw new Error('Expected generateDocs to reject.');
 }
 
 describe('generateDocs', () => {
@@ -120,6 +133,9 @@ describe('generateDocs', () => {
     );
     expect(readme).toContain('Intro prose.');
     expect(readme).toContain('Outro prose.');
+    expect(readme).toContain('Prose between chains and aliases.');
+    expect(readme).toContain('Prose between aliases and errors.');
+    expect(readme).not.toContain('stale chains block');
     expect(readme.startsWith('# Fixture README\n\nIntro prose.\n\n')).toBe(
       true
     );
@@ -142,12 +158,17 @@ describe('generateDocs', () => {
 
     getChain(changed, 'btc').title = 'Bitcoin Test';
 
-    await expect(
+    const message = await rejectionMessage(
       generateDocs({rootDir, check: true, catalog: changed})
-    ).rejects.toThrow(/btc\.md is missing or out of date/);
-    await expect(
-      generateDocs({rootDir, check: true, catalog: changed})
-    ).rejects.toThrow(/README\.md generated blocks are out of date/);
+    );
+
+    expect(message).toMatch(
+      /docs\/reference\/btc\.md is missing or out of date/
+    );
+    expect(message).toMatch(
+      /docs\/reference\/index\.md is missing or out of date/
+    );
+    expect(message).toMatch(/README\.md generated blocks are out of date/);
 
     expect(await readReferenceSnapshot(rootDir)).toEqual(before);
     expect(await readFile(path.join(rootDir, 'README.md'), 'utf8')).toBe(
@@ -180,19 +201,24 @@ describe('generateDocs', () => {
     ).resolves.toEqual({changed: false, changedFiles: []});
   });
 
-  it('fails on hand-written files in docs/reference without deleting them', async () => {
+  it('fails on hand-written files in docs/reference without deleting or overwriting them', async () => {
     const rootDir = await createGeneratedFixture();
     const notesPath = path.join(rootDir, 'docs', 'reference', 'notes.md');
+    const pagePath = path.join(rootDir, 'docs', 'reference', 'btc.md');
 
     await writeFile(notesPath, '# Notes\n');
+    await writeFile(pagePath, '# Hand-written Bitcoin\n');
 
     await expect(
       generateDocs({rootDir, catalog: cloneCatalog()})
     ).rejects.toThrow(/docs\/reference\/notes\.md is not generated/);
     await expect(
       generateDocs({rootDir, check: true, catalog: cloneCatalog()})
-    ).rejects.toThrow(/docs\/reference\/notes\.md is not generated/);
+    ).rejects.toThrow(/docs\/reference\/btc\.md is not generated/);
     await expect(readFile(notesPath, 'utf8')).resolves.toBe('# Notes\n');
+    await expect(readFile(pagePath, 'utf8')).resolves.toBe(
+      '# Hand-written Bitcoin\n'
+    );
   });
 
   it('fails before writing when the catalog is invalid', async () => {
