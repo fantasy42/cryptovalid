@@ -29,6 +29,7 @@ export type LTCValidationResult = ValidationResult<LitecoinAddressType>;
  *
  * @param address - The Litecoin address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.
+ * @see https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/ltc.md
  */
 export const validateLTC = createValidator<LitecoinAddressType>(
   (address, context): ValidationOutcome<LitecoinAddressType> => {
@@ -60,6 +61,7 @@ export const validateLTC = createValidator<LitecoinAddressType>(
  *
  * @param items - Array of addresses or `BatchItem` objects.
  * @returns Array of `BatchValidationResult`, preserving input order.
+ * @throws {TypeError} When `items` is not an array.
  */
 export const validateLTCBatch = createBatchValidator(validateLTC);
 

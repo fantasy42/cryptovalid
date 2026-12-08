@@ -31,12 +31,13 @@ const FRIENDLY_REGEXP = /^[A-Za-z0-9+/_-]{48}$/;
 /**
  * Validates a TON (The Open Network) address.
  *
- * Supports raw workchain:hex addresses as well as user‑friendly base64(url)
- * addresses across mainnet and testnet. The function verifies encoding,
- * checksum, and address tag.
+ * Accepts raw `workchain:hex` addresses and user-friendly base64/base64url
+ * addresses. User-friendly formats verify the CRC16 checksum and serialization
+ * tag; raw addresses have no checksum.
  *
  * @param address - The TON address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.
+ * @see https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/ton.md
  */
 export const validateTON = createValidator<TONAddressType>(
   (address, context): ValidationOutcome<TONAddressType> => {
@@ -139,6 +140,7 @@ export const validateTON = createValidator<TONAddressType>(
  *
  * @param items - Array of addresses or `BatchItem` objects.
  * @returns Array of `BatchValidationResult`, preserving input order.
+ * @throws {TypeError} When `items` is not an array.
  */
 export const validateTONBatch = createBatchValidator(validateTON);
 

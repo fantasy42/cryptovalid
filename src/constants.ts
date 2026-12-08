@@ -5,6 +5,8 @@
  * error handling, custom UI messages, analytics, or recovery flows.
  *
  * The human-readable explanation lives in the `message` field of the error result.
+ *
+ * @see https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/constants.md
  */
 export const ValidationErrorCodes = {
   /** Input was `null`, `undefined`, or not a string. */

@@ -17,15 +17,15 @@ export type SolanaAddressType = 'Solana';
 export type SOLValidationResult = ValidationResult<SolanaAddressType>;
 
 /**
- * Validates a Solana mainnet address.
+ * Validates a Solana-format 32-byte public key.
  *
- * Solana addresses are 32‑byte public keys encoded with Bitcoin’s Base58 alphabet.
- * The function verifies the character set, decodes the string, and ensures the
- * resulting byte array is exactly 32 bytes. No on‑curve verification is performed,
- * so both standard wallet keys and PDAs are accepted.
+ * The address does not encode a network. The validator checks the Base58
+ * alphabet and requires exactly 32 decoded bytes; there is no checksum and no
+ * on-curve check, so PDAs and off-curve keys are accepted.
  *
  * @param address - The Solana address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.
+ * @see https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/sol.md
  */
 export const validateSOL = createValidator<SolanaAddressType>(
   (address, context): ValidationOutcome<SolanaAddressType> => {
@@ -59,11 +59,12 @@ export const validateSOL = createValidator<SolanaAddressType>(
 );
 
 /**
- * Validates a batch of Solana mainnet addresses.
+ * Validates a batch of Solana-format public keys.
  *
  * Wraps `validateSOL`; processes all items and collects results in order.
  *
  * @param items - Array of addresses or `BatchItem` objects.
  * @returns Array of `BatchValidationResult`, preserving input order.
+ * @throws {TypeError} When `items` is not an array.
  */
 export const validateSOLBatch = createBatchValidator(validateSOL);
