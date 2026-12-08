@@ -1,4 +1,5 @@
 import type {
+  CanonicalForm,
   ChainDoc,
   EntryDoc,
   ExportDoc,
@@ -14,6 +15,12 @@ import {validateAny} from '../../src/any/index.ts';
 import {ENTRIES} from '../entries.ts';
 
 type Validator = (address: string) => ValidationResult<string>;
+
+const CANONICAL_TRANSFORMS: Record<CanonicalForm, (input: string) => string> = {
+  preserved: (input) => input,
+  lowercase: (input) => input.toLowerCase(),
+  'evm-normalized': (input) => `0x${input.slice(2).toLowerCase()}`,
+};
 
 interface FormatCase {
   entry: EntryDoc;
@@ -79,16 +86,22 @@ function primaryExport(doc: EntryDoc): ExportDoc {
   return exportDoc;
 }
 
-function findExportOwner(name: string): EntryDoc {
-  const owner = ENTRY_DOCS.find((entry) =>
-    entry.exports.some((exportDoc) => exportDoc.name === name)
-  );
-
-  if (!owner) {
-    throw new Error(`No catalog entry documents export "${name}".`);
+function findExportOwner(entry: EntryDoc, name: string): EntryDoc {
+  if (entry.exports.some((exportDoc) => exportDoc.name === name)) {
+    return entry;
   }
 
-  return owner;
+  if (entry.kind === 'token-alias') {
+    const target = findChainDoc(entry.target);
+
+    if (target.exports.some((exportDoc) => exportDoc.name === name)) {
+      return target;
+    }
+  }
+
+  throw new Error(
+    `Entry "${entry.id}" does not resolve export "${name}" in the entry or its target.`
+  );
 }
 
 const formatCases: readonly FormatCase[] = ENTRY_DOCS.flatMap((entry) =>
@@ -151,6 +164,10 @@ describe('catalog examples', () => {
 
       if (result.isValid) {
         expect(result.type, description).toBe(format.resultType);
+        expect(
+          result.address,
+          `${description} Canonical form must be "${format.canonicalization}".`
+        ).toBe(CANONICAL_TRANSFORMS[format.canonicalization](address.trim()));
       }
     }
 
@@ -171,7 +188,7 @@ describe('alias exports', () => {
   it.each(aliasCases)('$label', async ({entry, aliasName, aliasOf}) => {
     const aliasModule = await loadEntryModule(entry.id);
     const aliasValidator = aliasModule[aliasName] as Validator | undefined;
-    const owner = findExportOwner(aliasOf);
+    const owner = findExportOwner(entry, aliasOf);
     const ownerModule = await loadEntryModule(owner.id);
     const targetValidator = ownerModule[aliasOf] as Validator | undefined;
 

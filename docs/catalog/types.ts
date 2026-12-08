@@ -41,7 +41,7 @@ export interface FormatDoc<Type extends string> {
   /** Checks the validator actually performs, as short phrases. */
   checks: readonly string[];
   checksum: ChecksumKind;
-  /** Required when checksum is 'conditional'. */
+  /** Required when checksum is 'conditional'; not allowed otherwise. */
   checksumNote?: string;
   network: NetworkDoc;
   canonicalization: CanonicalForm;
@@ -59,7 +59,7 @@ export interface ExportDoc {
   name: string;
   kind: ExportKind;
   summary: string;
-  /** For kind 'alias': the export this one aliases. */
+  /** For kind 'alias': the export this one aliases; must be a validator or alias. */
   aliasOf?: string;
 }
 

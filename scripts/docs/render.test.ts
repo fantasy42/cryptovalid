@@ -2,6 +2,7 @@ import type {Catalog, ChainDoc} from '../../docs/catalog/types.ts';
 
 import {describe, expect, it} from 'vite-plus/test';
 
+import {ROUTE_SUMMARIES} from '../../docs/catalog/router.ts';
 import {ROUTES} from '../../src/any/routes.ts';
 import {FIXTURE_CATALOG} from './fixtures.ts';
 import {
@@ -16,17 +17,6 @@ import {
   renderRouterPage,
   replaceReadmeBlock,
 } from './render.ts';
-
-const ROUTE_SUMMARIES = [
-  'EVM hex shape',
-  'Bitcoin Base58 or Bech32 prefix',
-  'Litecoin Base58 or Bech32 prefix',
-  'TRON T-address',
-  'XRP Classic or X-Address',
-  'Stellar G/M account',
-  'TON raw or user-friendly',
-  'Solana Base58 shape',
-] as const;
 
 function cloneCatalog(): Catalog {
   return structuredClone(FIXTURE_CATALOG);
@@ -95,6 +85,26 @@ describe('renderChainPage', () => {
     expect(renderChainPage(catalog, bitcoin)).toContain(
       'No additional limitations are documented.'
     );
+  });
+
+  it('renders the conditional checksum note', () => {
+    const catalog = cloneCatalog();
+    const page = renderChainPage(catalog, getChain(catalog, 'eth'));
+
+    expect(page).toContain(
+      '- Checksum: conditional. EIP-55 is verified only when the address mixes upper and lower case.'
+    );
+  });
+
+  it('renders an unknown related id as code without a link', () => {
+    const catalog = cloneCatalog();
+    const bitcoin = getChain(catalog, 'btc');
+    bitcoin.related = ['missing'];
+
+    const page = renderChainPage(catalog, bitcoin);
+
+    expect(page).toContain('- `missing`');
+    expect(page).not.toContain('[missing]');
   });
 });
 

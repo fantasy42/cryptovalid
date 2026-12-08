@@ -178,7 +178,8 @@ function validateChainEntry(errors: string[], doc: ChainDoc): void {
   );
 
   validateExports(errors, path, doc.exports, {
-    aliasTargets: exportNameSet(doc.exports),
+    aliasTargets: exportKindMap(doc.exports),
+    requiredDirectKind: 'validator',
     singleFormat: Array.isArray(doc.formats) && doc.formats.length === 1,
   });
 }
@@ -218,15 +219,19 @@ function validateAliasEntry(
 
   validateNotVerified(errors, `${path} notVerified`, doc.notVerified, required);
 
-  const aliasTargets = new Set(exportNameSet(doc.exports));
+  const aliasTargets = exportKindMap(doc.exports);
+
   if (target) {
-    for (const name of exportNameSet(target.exports)) {
-      aliasTargets.add(name);
+    for (const [name, kind] of exportKindMap(target.exports)) {
+      if (!aliasTargets.has(name)) {
+        aliasTargets.set(name, kind);
+      }
     }
   }
 
   validateExports(errors, path, doc.exports, {
     aliasTargets,
+    requiredDirectKind: 'alias',
     singleFormat: Array.isArray(targetFormats) && targetFormats.length === 1,
   });
 }
@@ -288,18 +293,20 @@ function validateFormats(
       );
     }
 
-    if (
-      format.checksum === 'conditional' &&
-      !isNonEmptyString(format.checksumNote)
-    ) {
-      errors.push(
-        `${path} checksumNote is required when checksum is "conditional".`
-      );
-    } else if (
-      format.checksumNote !== undefined &&
-      !isNonEmptyString(format.checksumNote)
-    ) {
-      errors.push(`${path} checksumNote must be a non-empty string.`);
+    if (format.checksum === 'conditional') {
+      if (!isNonEmptyString(format.checksumNote)) {
+        errors.push(
+          `${path} checksumNote is required when checksum is "conditional".`
+        );
+      }
+    } else if (format.checksumNote !== undefined) {
+      if (!isNonEmptyString(format.checksumNote)) {
+        errors.push(`${path} checksumNote must be a non-empty string.`);
+      } else if (CHECKSUM_KINDS.has(format.checksum)) {
+        errors.push(
+          `${path} checksumNote is only allowed when checksum is "conditional".`
+        );
+      }
     }
 
     if (format.checksum === 'verified' || format.checksum === 'conditional') {
@@ -395,7 +402,9 @@ function validateExamples(
 }
 
 interface ExportValidationContext {
-  aliasTargets: ReadonlySet<string>;
+  aliasTargets: ReadonlyMap<string, ExportKind>;
+  /** Kind that must appear at least once as a single-address export. */
+  requiredDirectKind: Exclude<ExportKind, 'batch'>;
   singleFormat: boolean;
 }
 
@@ -411,7 +420,8 @@ function validateExports(
   }
 
   const names = new Set<string>();
-  let hasDirect = false;
+  let hasValidator = false;
+  let hasAlias = false;
   let hasBatch = false;
 
   exports.forEach((doc, index) => {
@@ -434,8 +444,10 @@ function validateExports(
       errors.push(`${itemPath} kind must be "validator", "batch", or "alias".`);
     } else if (doc.kind === 'batch') {
       hasBatch = true;
+    } else if (doc.kind === 'validator') {
+      hasValidator = true;
     } else {
-      hasDirect = true;
+      hasAlias = true;
     }
 
     if (doc.kind === 'alias') {
@@ -445,10 +457,18 @@ function validateExports(
         errors.push(
           `${itemPath} aliasOf must not reference the export itself.`
         );
-      } else if (!context.aliasTargets.has(doc.aliasOf)) {
-        errors.push(
-          `${itemPath} aliasOf "${doc.aliasOf}" does not resolve to an export in the entry or its target.`
-        );
+      } else {
+        const targetKind = context.aliasTargets.get(doc.aliasOf);
+
+        if (targetKind === undefined) {
+          errors.push(
+            `${itemPath} aliasOf "${doc.aliasOf}" does not resolve to an export in the entry or its target.`
+          );
+        } else if (targetKind === 'batch') {
+          errors.push(
+            `${itemPath} aliasOf "${doc.aliasOf}" must reference a "validator" or "alias" export, not a batch export.`
+          );
+        }
       }
 
       if (!context.singleFormat) {
@@ -463,10 +483,12 @@ function validateExports(
     }
   });
 
-  if (!hasDirect) {
-    errors.push(
-      `${path} must include at least one "validator" or "alias" export.`
-    );
+  if (context.requiredDirectKind === 'validator' && !hasValidator) {
+    errors.push(`${path} must include at least one "validator" export.`);
+  }
+
+  if (context.requiredDirectKind === 'alias' && !hasAlias) {
+    errors.push(`${path} must include at least one "alias" export.`);
   }
 
   if (!hasBatch) {
@@ -492,7 +514,8 @@ function validateRouter(errors: string[], doc: RouterDoc): void {
     COMMON_NOT_VERIFIED
   );
   validateExports(errors, path, doc.exports, {
-    aliasTargets: exportNameSet(doc.exports),
+    aliasTargets: exportKindMap(doc.exports),
+    requiredDirectKind: 'validator',
     singleFormat: false,
   });
 
@@ -665,20 +688,22 @@ function hasVerifiedChecksum(format: FormatDoc<string>): boolean {
   return format.checksum === 'verified' || format.checksum === 'conditional';
 }
 
-function exportNameSet(exports: readonly ExportDoc[] | undefined): Set<string> {
-  const names = new Set<string>();
+function exportKindMap(
+  exports: readonly ExportDoc[] | undefined
+): Map<string, ExportKind> {
+  const kinds = new Map<string, ExportKind>();
 
   if (!Array.isArray(exports)) {
-    return names;
+    return kinds;
   }
 
   for (const doc of exports) {
-    if (isNonEmptyString(doc?.name)) {
-      names.add(doc.name);
+    if (isNonEmptyString(doc?.name) && EXPORT_KINDS.has(doc.kind)) {
+      kinds.set(doc.name, doc.kind);
     }
   }
 
-  return names;
+  return kinds;
 }
 
 function checkText(

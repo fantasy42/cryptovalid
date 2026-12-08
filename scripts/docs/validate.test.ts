@@ -78,6 +78,23 @@ describe('validateCatalog', () => {
     );
   });
 
+  it('rejects unknown and duplicated chain labels', () => {
+    const catalog = cloneCatalog();
+    const bitcoin = getChain(catalog, 'btc');
+    bitcoin.chain = 'Dogecoin' as SupportedChain;
+
+    expect(validateCatalog(catalog)).toContain(
+      'Entry "btc" chain "Dogecoin" is not a SupportedChain value.'
+    );
+
+    bitcoin.chain = 'Bitcoin';
+    getChain(catalog, 'eth').chain = 'Bitcoin';
+
+    expect(validateCatalog(catalog)).toContain(
+      'Entry "eth" chain "Bitcoin" is documented more than once.'
+    );
+  });
+
   it('rejects duplicate format ids within an entry', () => {
     const catalog = cloneCatalog();
     const bitcoin = getChain(catalog, 'btc');
@@ -176,6 +193,17 @@ describe('validateCatalog', () => {
 
     expect(validateCatalog(catalog)).toContain(
       'Entry "eth" format "evm" checksumNote must be a non-empty string.'
+    );
+  });
+
+  it('rejects a checksum note on a non-conditional checksum', () => {
+    const catalog = cloneCatalog();
+    const format = getFormat(getChain(catalog, 'eth'), 'evm');
+    format.checksum = 'verified';
+    format.checksumNote = 'EIP-55 was verified';
+
+    expect(validateCatalog(catalog)).toContain(
+      'Entry "eth" format "evm" checksumNote is only allowed when checksum is "conditional".'
     );
   });
 
@@ -279,13 +307,26 @@ describe('validateCatalog', () => {
     );
   });
 
-  it('requires a validator or alias export', () => {
+  it('requires a validator export on a chain entry', () => {
     const catalog = cloneCatalog();
     const bitcoin = getChain(catalog, 'btc');
     bitcoin.exports = bitcoin.exports.filter((doc) => doc.kind === 'batch');
 
     expect(validateCatalog(catalog)).toContain(
-      'Entry "btc" must include at least one "validator" or "alias" export.'
+      'Entry "btc" must include at least one "validator" export.'
+    );
+  });
+
+  it('requires an alias export on a token-alias entry', () => {
+    const catalog = cloneCatalog();
+    const alias = getAlias(catalog, 'usdt-erc20');
+    const [primary] = alias.exports;
+
+    primary.kind = 'validator';
+    delete primary.aliasOf;
+
+    expect(validateCatalog(catalog)).toContain(
+      'Entry "usdt-erc20" must include at least one "alias" export.'
     );
   });
 
@@ -328,6 +369,24 @@ describe('validateCatalog', () => {
 
     expect(validateCatalog(catalog)).toContain(
       'Entry "eth" export "validateERC20" aliasOf "validateNope" does not resolve to an export in the entry or its target.'
+    );
+  });
+
+  it('rejects aliasOf that targets a batch export', () => {
+    const catalog = cloneCatalog();
+    getChain(catalog, 'eth').exports[2].aliasOf = 'validateETHBatch';
+
+    expect(validateCatalog(catalog)).toContain(
+      'Entry "eth" export "validateERC20" aliasOf "validateETHBatch" must reference a "validator" or "alias" export, not a batch export.'
+    );
+  });
+
+  it('rejects aliasOf that targets a batch export in the target chain', () => {
+    const catalog = cloneCatalog();
+    getAlias(catalog, 'usdt-erc20').exports[0].aliasOf = 'validateETHBatch';
+
+    expect(validateCatalog(catalog)).toContain(
+      'Entry "usdt-erc20" export "validateUSDTERC20" aliasOf "validateETHBatch" must reference a "validator" or "alias" export, not a batch export.'
     );
   });
 
@@ -466,6 +525,35 @@ describe('validateCatalog', () => {
     expect(() => validateCatalog(formatsCatalog)).not.toThrow();
     expect(validateCatalog(formatsCatalog)).toContain(
       'Entry "btc" format 1 must be an object.'
+    );
+  });
+
+  it('reports non-array catalog sections without throwing', () => {
+    const catalog = cloneCatalog();
+    catalog.entries = null as unknown as EntryDoc[];
+    catalog.errorCodes = null as unknown as ErrorCodeDoc[];
+    catalog.router = null as unknown as Catalog['router'];
+
+    expect(() => validateCatalog(catalog)).not.toThrow();
+
+    const issues = validateCatalog(catalog);
+
+    expect(issues).toContain('Catalog entries must be an array.');
+    expect(issues).toContain('Catalog router documentation is required.');
+    expect(issues).toContain('Catalog error codes must be an array.');
+  });
+
+  it('rejects an unsupported entry kind', () => {
+    const catalog = cloneCatalog();
+    const bitcoin = getChain(catalog, 'btc');
+
+    catalog.entries = [
+      {...bitcoin, kind: 'router'} as unknown as EntryDoc,
+      ...catalog.entries.slice(1),
+    ];
+
+    expect(validateCatalog(catalog)).toContain(
+      'Entry "btc" has an unsupported kind.'
     );
   });
 });

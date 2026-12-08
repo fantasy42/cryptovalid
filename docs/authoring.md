@@ -90,15 +90,16 @@ weaken or remove it.
 | `chain` | Chain only | An exact `SupportedChain` value. Every chain label must be documented exactly once. |
 | `target` | Alias only | The catalog id of a chain entry. That chain must define exactly one format. |
 | `formats` | Chain only | At least one format; see below. |
-| `exports` | Yes | Unique names matching the module's runtime value exports exactly. Include at least one `validator` or `alias` and at least one `batch`; each export needs a short summary (at most 240 characters). The first `validator` for a chain, or the first `alias` for a token alias, is the primary export used by the example test. |
+| `exports` | Yes | Unique names matching the module's runtime value exports exactly. Include at least one `validator` (chain and router entries) or `alias` (token aliases) and at least one `batch`; each export needs a short summary (at most 240 characters). The first `validator` for a chain or router, or the first `alias` for a token alias, is the primary export used by the example test. |
 | `notVerified` | Yes | Includes the shared statements described below. |
 | `limitations` | Yes | Entry-level limitations. An empty array renders the standard fallback sentence. |
 | `references` | Yes | At least one; every URL must be absolute HTTPS and unique within the document. |
 | `related` | No | Catalog ids rendered as links. Use existing ids; an unknown id renders as code. |
 
-For `kind: 'alias'` exports, `aliasOf` is required and must name an export in the
-same entry or in the target chain. `aliasOf` is only valid on `kind: 'alias'`;
-batch exports use `kind: 'batch'`.
+For `kind: 'alias'` exports, `aliasOf` is required and must name a `validator` or
+`alias` export in the same entry or in the target chain; a batch export is not a
+valid target. `aliasOf` is only valid on `kind: 'alias'`; batch exports use
+`kind: 'batch'`.
 
 ### Format fields
 

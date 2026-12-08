@@ -2,7 +2,7 @@ import path from 'node:path';
 import {readFile, readdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 
-import type {Catalog} from '../../docs/catalog/types.ts';
+import type {Catalog, ExportDoc} from '../../docs/catalog/types.ts';
 import type {SupportedChain} from '../../src/any/types.ts';
 
 import {describe, expect, it} from 'vite-plus/test';
@@ -10,6 +10,7 @@ import {describe, expect, it} from 'vite-plus/test';
 import {ERROR_CODES} from '../../docs/catalog/error-codes.ts';
 import {ENTRY_DOCS} from '../../docs/catalog/index.ts';
 import {ROUTE_SUMMARIES, router} from '../../docs/catalog/router.ts';
+import * as anyModule from '../../src/any/index.ts';
 import {ROUTES} from '../../src/any/routes.ts';
 import {ValidationErrorCodes} from '../../src/constants.ts';
 import {ENTRIES} from '../entries.ts';
@@ -64,6 +65,34 @@ async function loadEntryModule(id: string): Promise<Record<string, unknown>> {
   return module;
 }
 
+function assertDocumentedExports(
+  exports: readonly ExportDoc[],
+  module: Record<string, unknown>,
+  path: string
+): void {
+  for (const exportDoc of exports) {
+    const value = module[exportDoc.name];
+
+    expect(
+      value,
+      `${path} export "${exportDoc.name}" must be a runtime function.`
+    ).toBeTypeOf('function');
+
+    if (exportDoc.kind === 'batch' && typeof value === 'function') {
+      const batchExport = value as (items: unknown) => unknown;
+
+      expect(
+        batchExport([]),
+        `${path} export "${exportDoc.name}" must accept an array.`
+      ).toEqual([]);
+      expect(
+        () => batchExport('not-an-array'),
+        `${path} export "${exportDoc.name}" must throw TypeError for a non-array.`
+      ).toThrow(TypeError);
+    }
+  }
+}
+
 describe('catalog completeness', () => {
   it('accepts the complete catalog', () => {
     expect(validateCatalog(CATALOG)).toEqual([]);
@@ -87,6 +116,19 @@ describe('catalog completeness', () => {
     expect(new Set(chainLabels).size).toBe(chainLabels.length);
   });
 
+  it('maps every entry kind to its source directory', () => {
+    const mismatches = ENTRY_DOCS.filter((entry) => {
+      const expectedSource =
+        entry.kind === 'chain'
+          ? `src/chains/${entry.id}.ts`
+          : `src/aliases/${entry.id}.ts`;
+
+      return ENTRY_SOURCES[entry.id] !== expectedSource;
+    }).map((entry) => entry.id);
+
+    expect(mismatches).toEqual([]);
+  });
+
   it.each(ENTRY_DOCS)(
     'matches the module value exports for $id',
     async (entry) => {
@@ -97,8 +139,23 @@ describe('catalog completeness', () => {
         .sort();
 
       expect(moduleExports).toEqual(documentedExports);
+      assertDocumentedExports(entry.exports, module, `Entry "${entry.id}"`);
     }
   );
+
+  it('matches the router module value exports', () => {
+    const moduleExports = Object.keys(anyModule).sort();
+    const documentedExports = router.exports
+      .map((exportDoc) => exportDoc.name)
+      .sort();
+
+    expect(moduleExports).toEqual(documentedExports);
+    assertDocumentedExports(
+      router.exports,
+      anyModule as Record<string, unknown>,
+      'Router "any"'
+    );
+  });
 
   it('documents every error code in declaration order', () => {
     expect(ERROR_CODES.map((entry) => entry.code)).toEqual(
@@ -121,6 +178,29 @@ describe('catalog completeness', () => {
     expect(new Set(configuredChains)).toEqual(
       new Set(Object.keys(EXPECTED_CHAINS))
     );
+  });
+
+  it('links only existing, non-duplicated related entries', () => {
+    const knownIds = new Set(ENTRY_DOCS.map((entry) => entry.id));
+    const issues: string[] = [];
+
+    for (const entry of ENTRY_DOCS) {
+      const seen = new Set<string>();
+
+      for (const id of entry.related ?? []) {
+        if (!knownIds.has(id)) {
+          issues.push(`${entry.id} -> unknown "${id}"`);
+        } else if (id === entry.id) {
+          issues.push(`${entry.id} -> self reference`);
+        } else if (seen.has(id)) {
+          issues.push(`${entry.id} -> duplicate "${id}"`);
+        }
+
+        seen.add(id);
+      }
+    }
+
+    expect(issues).toEqual([]);
   });
 
   it('does not couple shipped source to the documentation catalog', async () => {

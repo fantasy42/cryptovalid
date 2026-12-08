@@ -83,7 +83,7 @@ export const ltc = defineChainDoc<LitecoinAddressType>({
       network: {scope: 'mainnet-only'},
       canonicalization: 'lowercase',
       limitations: [
-        'The BIP173 90-character limit is not enforced; decoding accepts up to 1023 characters.',
+        'The BIP173 90-character limit is not enforced; the shared 256-character input cap is the only address-length limit.',
       ],
       examples: {
         valid: ['ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9w'],
@@ -111,7 +111,7 @@ export const ltc = defineChainDoc<LitecoinAddressType>({
       network: {scope: 'mainnet-only'},
       canonicalization: 'lowercase',
       limitations: [
-        'The BIP350 90-character limit and the 2-40 byte witness program range are not enforced; decoding accepts up to 1023 characters.',
+        'The BIP350 90-character limit and the 2-40 byte witness program range are not enforced; the shared 256-character input cap is the only address-length limit.',
       ],
       examples: {
         valid: [
