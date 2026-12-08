@@ -9,13 +9,13 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](https://github.com/fantasy42/cryptovalid/blob/master/LICENSE)
 [![Node.js](https://img.shields.io/node/v/cryptovalid.svg?style=flat-square)](https://nodejs.org)
 
-[Quick start](#quick-start) · [Supported chains](#supported-chains) · [Batch](#batch-validation) · [Router](#universal-validation) · [Errors](#error-codes) · [API](#api-and-entry-points) · [Security](#security)
+[Quick start](#quick-start) · [Supported chains](#supported-chains) · [Batch](#batch-validation) · [Router](#universal-validation) · [Errors](#error-codes) · [API](#api-and-entry-points) · [Documentation](#documentation) · [Security](#security)
 
 </div>
 
 **Stop bad addresses before funds move.** `cryptovalid` checks the shape of an address and, where the chain defines one, its checksum. Every validator returns a typed result instead of throwing, and the library works offline and ships as tree-shakeable entry points.
 
-- **Checksums, not just shapes.** Base58Check, Bech32/Bech32m, EIP-55, and CRC16 are verified, catching typos that a shape-only regex would miss.
+- **Checksums where the format defines one.** Base58Check, Bech32/Bech32m, and CRC16 are verified, and EIP-55 is verified for mixed-case EVM input. This catches typos that a shape-only regex would miss.
 - **Ten chains, one contract.** Bitcoin, Ethereum, BNB, Polygon, Solana, TRON, Litecoin, XRP, Stellar, and TON all return the same `isValid` result and stable error codes.
 - **Batch built in.** Validate arrays of strings or `{address, id}` objects; every result keeps its index, optional id, and trimmed input.
 - **Typed and small.** Discriminated unions, per-chain entry points, ESM + CommonJS + declarations, and a single direct runtime dependency.
@@ -114,7 +114,7 @@ Successful results use these `type` values: `P2PKH`, `P2SH`, `Bech32`, or `Bech3
 > Bitcoin and Litecoin accept mainnet addresses only. Bitcoin testnet/signet/regtest (`tb1…`, `bcrt1…`) and Litecoin testnet addresses fail with `UNSUPPORTED_TYPE`. TON accepts both mainnet and testnet user-friendly addresses; XRP X-addresses are mainnet-only.
 
 > [!NOTE]
-> Ethereum, BNB, and Polygon share one address format. Their validators verify the EVM shape and EIP-55 checksum but cannot determine the network, so a valid EVM address is valid on all three.
+> Ethereum, BNB, and Polygon share one address format. Their validators verify the EVM shape and, for mixed-case input, the EIP-55 checksum, but cannot determine the network, so a valid EVM address is valid on all three.
 
 > [!NOTE]
 > EIP-55 is enforced only for mixed-case EVM input. All-lowercase and all-uppercase addresses are accepted and normalized to lowercase; they carry no checksum protection.
@@ -298,6 +298,17 @@ Per-entry gzip sizes measured with esbuild 0.27.0 (`--bundle --minify --format=e
 Exact sizes depend on your bundler. Import a chain subpath when size matters; import the router only when you need it.
 
 Validation is synchronous and offline: no network, filesystem, or async work. Batch helpers validate each item once, so cost scales linearly with input size. Because the work is CPU-bound, chunk very large batches in latency-sensitive server code.
+
+## Documentation
+
+The generated reference documents every validator, format, checksum, network scope, and limitation:
+
+- [Reference index](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/index.md)
+- [Security model](https://github.com/fantasy42/cryptovalid/blob/master/docs/security-model.md) — what validation does and does not prove.
+- [Versioning and documentation policy](https://github.com/fantasy42/cryptovalid/blob/master/docs/versioning.md)
+- [Documentation map](https://github.com/fantasy42/cryptovalid/blob/master/docs/README.md)
+
+For the version you installed, replace `master` with the matching `v<version>` tag in documentation URLs, for example `https://github.com/fantasy42/cryptovalid/blob/v0.7.0/docs/reference/btc.md`.
 
 ## Security
 
