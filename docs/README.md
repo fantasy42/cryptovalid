@@ -11,7 +11,7 @@ generated from it.
 | [Reference index](reference/index.md) | Every chain, token alias, router, and error code. |
 | [Security model](security-model.md) | What validation proves and what it does not prove. |
 | [Versioning policy](versioning.md) | SemVer, the error-code and router contracts, and how to read docs at a tag. |
-| Authoring guide | The consolidated procedure will live at `docs/authoring.md`; until then, use `AGENTS.md` and `.github/CONTRIBUTING.md`. |
+| [Authoring guide](authoring.md) | Where a fact belongs and how to add or change a validator, format, alias, route, or error code. |
 | [Catalog source](catalog/index.ts) | The typed facts behind the generated pages. |
 | [User README](../README.md) | Install, quick start, API, and examples. |
 | [Security policy](../.github/SECURITY.md) | How to report a vulnerability. |
@@ -26,7 +26,7 @@ generated from it.
 | Validator behavior | `src/chains/*.ts`, `src/aliases/*.ts`, and `src/utils/*` | Reference pages and shipped JSDoc |
 | Security guarantees | `docs/security-model.md` | Linked from the reference index |
 | Versioning policy | `docs/versioning.md` | Linked from the reference index |
-| Contributor procedure | `docs/authoring.md`, `AGENTS.md`, and `.github/CONTRIBUTING.md` | — |
+| Contributor procedure | `docs/authoring.md` | Linked from the reference index and this map |
 
 ## Commands
 
@@ -37,8 +37,10 @@ generated from it.
 | `vp test scripts/docs` | Run the catalog, renderer, example, and generator tests. |
 
 Run `docs:gen` after any catalog change, then commit the catalog and generated
-files together. `docs:check` runs in CI and fails on stale, missing, or
-unexpected files in `docs/reference` and on README block drift.
+files together. `docs:check` verifies the same output without writing; the
+generator's real-repository test runs under `vp test`, so a stale page fails the
+ordinary suite as well. Both modes fail on stale, missing, or unexpected files
+in `docs/reference` and on README block drift.
 
 ## Generated files
 
@@ -69,9 +71,10 @@ release notes.
 
 ## Contributing
 
-Start with `AGENTS.md` and `.github/CONTRIBUTING.md` for the repository
-workflow. The consolidated procedure for adding or changing a validator lives at
-`docs/authoring.md`; until that page lands, those two files are authoritative.
+Start with `AGENTS.md` for repository invariants and
+`.github/CONTRIBUTING.md` for the pull-request workflow. The authoritative
+procedure for adding or changing a validator, format, alias, route, error code,
+or documented fact is the [authoring guide](authoring.md).
 
 The short version: update the catalog, add executable examples, run
 `vp test scripts/docs`, run `vp run docs:gen`, commit the generated files, and
@@ -79,6 +82,7 @@ run `vp run docs:check`.
 
 ## Related
 
+- [Authoring guide](authoring.md)
 - [Reference index](reference/index.md)
 - [Security model](security-model.md)
 - [Versioning policy](versioning.md)

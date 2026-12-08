@@ -2,7 +2,7 @@
 
 First off, thank you for considering contributing to `cryptovalid`! It is people like you who make this tool better for everyone.
 
-For the public API, read the [README](../README.md). For repository invariants, code conventions, and the chain checklist, read [AGENTS.md](../AGENTS.md).
+For the public API, read the [README](../README.md). For repository invariants, code conventions, and the chain checklist, read [AGENTS.md](../AGENTS.md). For adding or changing a validator, format, alias, route, error code, or documented fact, follow the [authoring guide](../docs/authoring.md).
 
 ## Getting Started
 
@@ -77,6 +77,8 @@ Additional checks:
 ```bash
 vp run check:entries   # manifest/source audit
 vp run smoke           # built dist smoke test
+vp run docs:gen        # regenerate reference pages and README tables
+vp run docs:check      # verify generated documentation is current
 ```
 
 To test the packed package in a clean consumer, build and pack first, then run the smoke script with the tarball path:
@@ -94,9 +96,9 @@ Before opening a PR:
 - Run `vp check` and `vp test`.
 - Run `vp run build` if you changed source, the entry manifest, or generated exports.
 - Add or update tests for every new or changed validator.
-- If you added a chain, update `src/any/routes.ts`, `tests/any/any.test.ts`, the entry manifest, and the supported-chains table in `README.md`. The full checklist is in [AGENTS.md](../AGENTS.md).
-- Update `README.md` if the public API changed.
-- Do not hand-edit `package.json` exports; they are generated from `scripts/entries.ts`.
+- If you changed a validator, format, alias, route, error code, or any documented fact, follow the [authoring guide](../docs/authoring.md). Update the catalog, run `vp run docs:gen`, and commit the catalog with the regenerated `docs/reference` pages and README tables.
+- Run `vp run docs:check`; do not hand-edit generated files or `package.json` exports.
+- Update `README.md` prose if the public API changed. The supported-chains, token-alias, and error-code tables are generated.
 
 Then:
 

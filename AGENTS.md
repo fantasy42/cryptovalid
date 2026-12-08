@@ -17,6 +17,8 @@ Use `vp` for everything. Do not use `npm`, `pnpm`, `yarn`, or `bun` directly.
 - `vp test` - run the full suite. `vp test tests/chains/btc.test.ts` runs one file; `vp test tests/chains` runs one domain.
 - `vp run build` - regenerate exports, pack `dist`, and verify built declarations.
 - `vp run check:entries` - audit `src/chains` and `src/aliases` against the entry manifest.
+- `vp run docs:gen` - regenerate `docs/reference` and the README tables from `docs/catalog`.
+- `vp run docs:check` - verify generated documentation is current without writing.
 - `vp run smoke` - smoke-test the built `dist` in ESM and CJS.
 - `vp run smoke:package <tarball>` - smoke-test a packed tarball in a clean consumer. Run `vp run build && vp pm pack` first; `dist` is not committed.
 
@@ -34,6 +36,10 @@ src/any/              validateAny router; subpath-only
 src/utils/            codecs, validator factories, prevalidation, address format predicates
 src/constants.ts      stable error codes
 scripts/entries.ts    entry manifest -> generated package.json exports
+docs/catalog/*.ts     typed documentation catalog; never imported by src
+docs/reference/*.md   generated reference pages; do not edit by hand
+docs/*.md             security model, versioning policy, authoring guide, docs map
+scripts/docs/         catalog validation, renderers, generator, and their tests
 tests/                shipped-code tests, grouped by source domain
   any/                validateAny router behavior and route configuration
   chains/             one test file per chain
@@ -51,21 +57,14 @@ scripts/*.test.ts     repo-tooling tests, kept beside their source
 5. `createValidator` owns `original`: it is the trimmed input when a string is supplied and `''` otherwise. The factory attaches and overrides it; the `ValidationOutcome` type disallows `original`, so validators cannot set it. Failure results use `ValidationErrorCodes` and a human-readable `message`. `code` is stable; `message` is not. Chain validators and their batch variants return the trimmed `original`; keep that behavior for new chain validators. On success, `address` is the validator's canonical form where one exists; otherwise it equals `original`.
 6. Chain validators must not throw on malformed address input. `createValidator` catches exceptions and maps them to `INTERNAL_ERROR`. Batch functions expect an array of `BatchItem` values and throw `TypeError` for non-arrays. Malformed batch items are treated as empty strings and fail with `EMPTY`.
 7. `validateAny` evaluates every route whose predicate matches; it does not short-circuit, so an address can be valid on multiple chains. Route predicates live in `src/utils/addressFormats.ts`; each predicate must accept every format the underlying validator accepts (a superset is fine). Routes are ordered specific-first: narrow prefix/length formats before broad shapes (notably Solana last) to keep a broad route's failure from masking a more specific one where formats are distinct. Prefix-only routes (notably Bitcoin and Litecoin Base58) can still overlap broad Base58 shapes; in that case `validateAny` reports the first matching route's failure. Overlapping predicates are expected; do not merge routes solely to avoid overlap. `evaluateRoutes` catches unexpected predicate/validator throws and returns `INTERNAL_ERROR`; `validateAny.address` is the first successful validator's address in route order. When adding or changing a format, update the predicate and add cross-chain tests.
-8. The root `tsconfig.json` is a file-less solution (`files: []`) with shared compiler options. Do not populate `files` or add `include`. `tsconfig.lib.json` covers shipped source with no Node or DOM globals and excludes tests as a guard; `tsconfig.node.json` adds Node types for `tests/`, `scripts/`, and `vite.config.ts`. Vitest discovery is scoped in `vite.config.ts` to `tests/**` and `scripts/**`. The build uses `tsconfig.lib.json`.
+8. The root `tsconfig.json` is a file-less solution (`files: []`) with shared compiler options. Do not populate `files` or add `include`. `tsconfig.lib.json` covers shipped source with no Node or DOM globals and excludes tests as a guard; `tsconfig.node.json` adds Node types for `tests/`, `scripts/`, `docs/catalog`, and `vite.config.ts`. Vitest discovery is scoped in `vite.config.ts` to `tests/**` and `scripts/**`. The build uses `tsconfig.lib.json`.
 9. Checksum code (Base58Check, Bech32, EIP-55, CRC16) is security-critical. Changes require expanded reference vectors, a clear explanation of why validation is not weakened, and maintainer review. Adding an address type is compatible; rejecting previously valid addresses requires a major version.
 10. Do not add runtime dependencies casually. The only current runtime dependency is `@noble/hashes`.
 11. `.github/` must stay clean under `zizmor --persona=pedantic` (the `Zizmor` workflow fails on any finding): hash-pin every `uses:` with a `# vX.Y.Z` comment, name every job, comment every permission except `contents: read`, keep `persist-credentials: false` unless the job pushes, and pass `${{ ... }}` to `run:` through `env:`.
 
 ## Adding a Chain
 
-1. Add `src/chains/<name>.ts` with an exported address type, `validate<Chain>`, `validate<Chain>Batch`, and JSDoc. Follow an existing chain file for structure.
-2. Register it in `scripts/entries.ts` with a lowercase kebab-case name that matches the file name.
-3. Re-export the values and types from `src/index.ts`.
-4. Update the expected entry list in `scripts/entries.test.ts`.
-5. Add a predicate to `src/utils/addressFormats.ts`, a route entry to `src/any/routes.ts`, and a chain name to `SupportedChain`. Order specific formats before broad ones; overlapping routes are fine because every matching route is evaluated.
-6. Add `tests/chains/<name>.test.ts` and cases in `tests/any/any.test.ts` for valid addresses, invalid addresses, and cross-chain isolation.
-7. Update the supported-chains table in `README.md`.
-8. Run `vp run check:entries`, `vp test`, and `vp run build`.
+Follow [`docs/authoring.md`](docs/authoring.md). It is the single procedure for adding or changing a validator, format, alias, route, error code, or documented fact, and for regenerating `docs/reference`. In short: change shipped code and its tests first, update the catalog and JSDoc, run `vp run docs:gen`, commit the catalog with the generated files, and run `vp run docs:check`.
 
 ## Tests
 
@@ -89,3 +88,5 @@ Do not bump versions or publish manually. Run the `Release` workflow on `master`
 ## Docs
 
 `README.md` is user-facing. Keep it accurate, concise, and free of internal implementation detail. Update it when the public API changes. Bundle-size and performance claims must state how they were measured and should be re-measured when dependencies change.
+
+`docs/catalog` is the source of truth for the generated reference and the README tables. Edit the catalog, never `docs/reference/*.md` or the text between the README `docs:*` markers; `vp run docs:gen` rewrites both, and `vp run docs:check` fails on drift. No file under `src` may import `docs/catalog`. Follow [`docs/authoring.md`](docs/authoring.md) for any documented change, and keep the public JSDoc accurate with its `@see` reference link.
