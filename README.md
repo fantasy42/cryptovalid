@@ -93,18 +93,20 @@ On success, `address` is the validator's canonical form where one exists — low
 
 Every chain validator has a batch variant named `<validator>Batch` (`validateBTCBatch`, `validateETHBatch`, and so on). Network scope is noted below where a validator enforces one.
 
-| Chain | Validators | Accepted formats | Checksum / integrity |
-| --- | --- | --- | --- |
-| **Bitcoin** | `validateBTC` | P2PKH `1…`, P2SH `3…`, Bech32/Bech32m `bc1…` | Base58Check, Bech32/Bech32m |
-| **Ethereum** | `validateETH`, `validateERC20` | `0x`/`0X` + 40 hex | EIP-55 (mixed case) |
-| **BNB** | `validateBNB`, `validateBEP20` | `0x`/`0X` + 40 hex | EIP-55 (mixed case) |
-| **Polygon** | `validatePolygon`, `validateMatic` | `0x`/`0X` + 40 hex | EIP-55 (mixed case) |
-| **Solana** | `validateSOL` | Base58, 32-byte key | None (format only) |
-| **TRON** | `validateTRX`, `validateTRC20` | Base58Check `T…`, 34 characters | Base58Check (version `0x41`) |
-| **Litecoin** | `validateLTC` | P2PKH `L…`, P2SH `M…`/`3…`, Bech32/Bech32m `ltc1…` | Base58Check, Bech32/Bech32m |
-| **XRP** | `validateXRP` | Classic `r…`, X-address `X…` | Base58Check |
-| **Stellar** | `validateXLM` | `G…` (56 characters), `M…` (69 characters) | CRC16-XModem |
-| **TON** | `validateTON` | Raw `workchain:hex`, user-friendly 48 characters | CRC16 (user-friendly only) |
+<!-- docs:chains:start -->
+| Chain | Validators | Formats | Network | Checksum |
+| --- | --- | --- | --- | --- |
+| [Bitcoin](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/btc.md) | `validateBTC` | P2PKH, P2SH, Bech32 v0, Bech32m v1+ | Mainnet only | Verified |
+| [Ethereum](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/eth.md) | `validateETH`, `validateERC20` | EVM hex | Network-agnostic | Conditional |
+| [BNB Smart Chain](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/bnb.md) | `validateBNB`, `validateBEP20` | EVM hex | Network-agnostic | Conditional |
+| [Polygon](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/polygon.md) | `validatePolygon`, `validateMatic` | EVM hex | Network-agnostic | Conditional |
+| [Solana](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/sol.md) | `validateSOL` | Base58 32-byte key | Network-agnostic | None |
+| [TRON](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/trx.md) | `validateTRX`, `validateTRC20` | Base58Check T-address | Network-agnostic | Verified |
+| [Litecoin](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/ltc.md) | `validateLTC` | P2PKH, P2SH, Bech32 v0, Bech32m v1+ | Mainnet only | Verified |
+| [XRP](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/xrp.md) | `validateXRP` | Classic address, X-Address (mainnet) | Varies by format | Verified |
+| [Stellar](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/xlm.md) | `validateXLM` | Standard account, Muxed account | Network-agnostic | Verified |
+| [TON](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/ton.md) | `validateTON` | Raw, User-friendly bounceable, User-friendly non-bounceable, Testnet bounceable, Testnet non-bounceable | Varies by format | Varies by format |
+<!-- docs:chains:end -->
 
 Successful results use these `type` values: `P2PKH`, `P2SH`, `Bech32`, or `Bech32m` for Bitcoin and Litecoin; `Ethereum`, `BNB`, or `Polygon` for EVM chains; `Solana`; `TRON`; `Classic` or `X-Address-Mainnet` for XRP; `Standard` or `Muxed` for Stellar; and `Raw` or a `UserFriendly-*` value (mainnet or testnet, bounceable or non-bounceable) for TON.
 
@@ -122,12 +124,14 @@ Successful results use these `type` values: `P2PKH`, `P2SH`, `Bech32`, or `Bech3
 
 ### Token aliases
 
+<!-- docs:aliases:start -->
 | Alias | Base chain | Success `type` |
 | --- | --- | --- |
 | `validateERC20`, `validateUSDTERC20` | Ethereum | `Ethereum` |
 | `validateBEP20`, `validateUSDTBEP20` | BNB | `BNB` |
-| `validateTRC20`, `validateUSDTTRC20` | TRON | `TRON` |
 | `validateMatic` | Polygon | `Polygon` |
+| `validateTRC20`, `validateUSDTTRC20` | TRON | `TRON` |
+<!-- docs:aliases:end -->
 
 Each alias has a `<name>Batch` counterpart. Aliases validate the underlying chain address, not a specific token contract.
 
@@ -194,21 +198,23 @@ if (result.isValid) {
 
 Every failure has a stable, machine-readable `code` and a human-readable `message`. Switch on `code`; do not parse `message`.
 
+<!-- docs:errors:start -->
 | Code | Meaning |
 | --- | --- |
 | `NULL_OR_UNDEFINED` | Input was `null`, `undefined`, or not a string. |
-| `EMPTY` | Address was empty or only whitespace. |
-| `TOO_LONG` | Address exceeds the maximum length of 256 characters. |
-| `INVALID_CHARACTERS` | Contains control or non-ASCII characters. |
-| `INVALID_FORMAT` | General format violation. |
-| `INVALID_PREFIX` | Missing or invalid prefix. |
-| `INVALID_LENGTH` | Wrong length for the address type. |
-| `INVALID_CHECKSUM` | Checksum verification failed (Bech32, Base58Check, EIP-55, CRC16, and so on). |
-| `INVALID_VERSION` | Invalid version byte or witness version. |
-| `INVALID_ENCODING` | Invalid underlying encoding. |
-| `MIXED_CASE` | Mixed case where a single case is required. |
-| `UNSUPPORTED_TYPE` | Format or network not supported by this validator. |
-| `INTERNAL_ERROR` | Unexpected internal error. |
+| `EMPTY` | The address was empty or contained only whitespace. |
+| `TOO_LONG` | The address exceeds the 256-character input limit. |
+| `INVALID_CHARACTERS` | The address contains control characters or characters outside printable ASCII. |
+| `INVALID_FORMAT` | The address violates a format rule not covered by a more specific code. |
+| `INVALID_PREFIX` | The address is missing the prefix required by the format or network. |
+| `INVALID_LENGTH` | The address length does not match the expected format. |
+| `INVALID_CHECKSUM` | A checksum verification failed, such as Base58Check, Bech32, EIP-55, or CRC16. |
+| `INVALID_VERSION` | A version byte or witness version is invalid or unsupported. |
+| `INVALID_ENCODING` | The underlying encoding could not be decoded. |
+| `MIXED_CASE` | The address mixes cases where the format requires a single case. |
+| `UNSUPPORTED_TYPE` | The address uses a format, type, or network this validator does not support. |
+| `INTERNAL_ERROR` | An unexpected internal error interrupted validation. |
+<!-- docs:errors:end -->
 
 Import the codes from the dedicated subpath to keep chain-only consumers from pulling in the root entry:
 

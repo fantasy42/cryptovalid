@@ -200,6 +200,8 @@
   },
   "scripts": {
     "gen:exports": "vpx scripts/generateExports.ts",
+    "docs:gen": "vpx scripts/docs/generate.ts",
+    "docs:check": "vpx scripts/docs/generate.ts --check",
     "build": "vp run gen:exports && vp pack && node scripts/checkDistTypes.mjs",
     "dev": "vp run gen:exports && vp pack --watch",
     "test": "vp test",
