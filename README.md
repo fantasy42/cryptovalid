@@ -248,10 +248,10 @@ Per-import gzip sizes measured with esbuild 0.27.0 (`--bundle --minify --format=
 
 | Import | Gzipped |
 | --- | --- |
-| Single chain (e.g. `cryptovalid/btc`) | ~1.6–6.1 kB |
+| Single chain (e.g. `cryptovalid/btc`) | ~1.6–6.0 kB |
 | `cryptovalid/constants` | ~0.24 kB |
-| `cryptovalid/any` | ~11.2 kB |
-| `cryptovalid` | ~10.9 kB |
+| `cryptovalid/any` | ~11.8 kB |
+| `cryptovalid` | ~11.5 kB |
 
 Exact sizes depend on your bundler. Import a chain path such as `cryptovalid/btc` when size matters; import the router only when you need it.
 
