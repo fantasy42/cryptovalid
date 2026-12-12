@@ -191,6 +191,13 @@ export const BTC_ADDRESSES = {
      */
     p2shPayload23: '3yztZepiYZsxsPiq1b9kPXJ5T1vHd3NsCiDbM2',
     /**
+     * Generated: valid Base58Check with version 0x05 and a 31-byte payload.
+     * The encoding starts with `3`, so it reaches the 20-byte length check.
+     * Pairs with `unsupported.p2shPayload21OffPrefix`: the same version byte
+     * gets the opposite classification depending on the leading character.
+     */
+    p2shPayload31: '3ERRv91gDVqYpFQPu8NTQeW5uRZx183iWsGdJTwyPy2iEytoJ',
+    /**
      * Generated: valid Base58Check with unsupported version byte 0x06. The
      * encoded string starts with `3`, so it reaches the version check rather
      * than the top-level prefix reject.
@@ -201,6 +208,13 @@ export const BTC_ADDRESSES = {
   unsupported: {
     /** Valid Base58Check with unsupported version 0x07 and a `4...` prefix. */
     randomPrefix: '4DhpssPJgSi1YU7hCMfYt1BJ334YbgbxiX',
+    /**
+     * Generated: valid Base58Check with version 0x05 and a 21-byte payload.
+     * The encoding starts with `9`, so the prefix gate rejects it as
+     * `UNSUPPORTED_TYPE` without reaching the version or 20-byte length
+     * checks. Pairs with `invalidBase58.p2shPayload31`.
+     */
+    p2shPayload21OffPrefix: '9zuvZzutHnzhrJGNq9S6WudWVDxnFMdxijK',
     /** Not an address at all. */
     nonAddress: 'dogecoin_address',
   },

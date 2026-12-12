@@ -292,6 +292,12 @@ const invalidBase58Cases: InvalidCase[] = [
     message: 'must be 20 bytes',
   },
   {
+    label: 'P2SH 31-byte payload (above 20)',
+    address: invalidBase58.p2shPayload31,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: 'must be 20 bytes',
+  },
+  {
     label: 'unsupported version byte',
     address: invalidBase58.unsupportedVersion,
     code: ValidationErrorCodes.UNSUPPORTED_TYPE,
@@ -303,6 +309,12 @@ const unsupportedCases: InvalidCase[] = [
   {
     label: 'unknown Base58 prefix',
     address: unsupported.randomPrefix,
+    code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+    message: 'Unsupported address format or prefix',
+  },
+  {
+    label: 'version 0x05 Base58 string outside the 3 prefix',
+    address: unsupported.p2shPayload21OffPrefix,
     code: ValidationErrorCodes.UNSUPPORTED_TYPE,
     message: 'Unsupported address format or prefix',
   },

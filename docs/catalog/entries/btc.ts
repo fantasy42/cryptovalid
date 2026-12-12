@@ -137,6 +137,7 @@ export const btc = defineChainDoc<BitcoinAddressType>({
   notVerified: [...COMMON_NOT_VERIFIED, CHECKSUM_NOT_OWNERSHIP],
   limitations: [
     'SegWit results report `Bech32` or `Bech32m`; they do not distinguish P2WPKH, P2WSH, P2TR, or P2A.',
+    'Base58 inputs are matched by leading character before decoding: only `1...` and `3...` strings reach the version and length checks, so a Base58Check string with version byte `0x05` that does not begin `3` is reported as `UNSUPPORTED_TYPE` rather than `INVALID_LENGTH`.',
   ],
   references: [
     {
