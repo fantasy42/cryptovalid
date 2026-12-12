@@ -176,6 +176,21 @@ export const BTC_ADDRESSES = {
     /** Generated: valid Base58Check encoding with a 21-byte payload. */
     payload21: '12EJMXs39YzxqUbmuaGaPtzuCtghSeYdFP4',
     /**
+     * Generated: valid Base58Check with version 0x05 and a 12-byte payload.
+     * The encoding starts with `3`, so it reaches the 20-byte length check
+     * rather than the top-level prefix reject. 12 is the nearest below-20
+     * payload length whose version-0x05 encoding still starts with `3`
+     * (19 does not).
+     */
+    p2shPayload12: '3j4UMok2wTW9zCiQjGxenEz',
+    /**
+     * Generated: valid Base58Check with version 0x05 and a 23-byte payload.
+     * The encoding starts with `3`, so it reaches the 20-byte length check.
+     * 23 is the nearest above-20 payload length whose version-0x05 encoding
+     * still starts with `3` (21 and 22 do not).
+     */
+    p2shPayload23: '3yztZepiYZsxsPiq1b9kPXJ5T1vHd3NsCiDbM2',
+    /**
      * Generated: valid Base58Check with unsupported version byte 0x06. The
      * encoded string starts with `3`, so it reaches the version check rather
      * than the top-level prefix reject.

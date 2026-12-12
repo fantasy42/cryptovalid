@@ -280,6 +280,18 @@ const invalidBase58Cases: InvalidCase[] = [
     message: 'must be 20 bytes',
   },
   {
+    label: 'P2SH 12-byte payload (below 20)',
+    address: invalidBase58.p2shPayload12,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: 'must be 20 bytes',
+  },
+  {
+    label: 'P2SH 23-byte payload (above 20)',
+    address: invalidBase58.p2shPayload23,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: 'must be 20 bytes',
+  },
+  {
     label: 'unsupported version byte',
     address: invalidBase58.unsupportedVersion,
     code: ValidationErrorCodes.UNSUPPORTED_TYPE,
