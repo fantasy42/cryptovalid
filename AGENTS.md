@@ -32,7 +32,7 @@ Use `vp` for everything. Do not use `npm`, `pnpm`, `yarn`, or `bun` directly.
 - `vp run smoke` - smoke-test the built `dist` in ESM and CJS.
 - `vp run smoke:package <tarball>` - smoke-test a packed tarball in a clean consumer. Run `vp run build && vp pm pack` first; `dist` is not committed.
 
-Development and CI run Node 24, pinned in `.node-version`. The published floor is `engines.node >=22.12.0`, tested against the packed tarball on Node 22.12, 24, and 26. Do not raise the runtime floor to the development floor without a major-version review.
+Development and the main CI job use the Node.js version pinned in `.node-version`. The published floor is `engines.node >=22.12.0`, tested against the packed tarball by the `Compatibility` jobs in `.github/workflows/test.yml`. Do not raise the runtime floor to the development floor without a major-version review.
 
 Vite+ documentation is available at `node_modules/vite-plus/docs` or [viteplus.dev](https://viteplus.dev/guide/).
 

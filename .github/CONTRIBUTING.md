@@ -24,7 +24,7 @@ Always use `vp` commands for development, linting, testing, and packaging. Do no
 
 ### Install
 
-Development and CI run Node 24, pinned in `.node-version`. The published library supports Node.js 22.12+.
+Development and the main CI job use the Node.js version pinned in `.node-version`. The published library supports Node.js 22.12+.
 
 Run this after pulling remote changes and before getting started:
 
