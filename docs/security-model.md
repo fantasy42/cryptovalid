@@ -34,7 +34,7 @@ An address can be well-formed without encoding the network a user intends. A val
 | Entry | Scope | What the address encodes |
 | --- | --- | --- |
 | [Bitcoin](reference/btc.md) | Mainnet only | Base58 version bytes and the `bc` HRP select mainnet; testnet, signet, and regtest forms are rejected. |
-| [Litecoin](reference/ltc.md) | Mainnet only | The `L`/`M`/`3` version bytes and the `ltc` HRP select mainnet; testnet forms are rejected. A `3...` P2SH address also matches Bitcoin. |
+| [Litecoin](reference/ltc.md) | Mainnet only | The `L`/`M`/`3` version bytes and the `ltc` HRP select mainnet; testnet forms are rejected, and MWEB stealth addresses (`ltcmweb1...`, `tmweb1...`) are not supported. A `3...` P2SH address also matches Bitcoin. |
 | [Ethereum](reference/eth.md), [BNB Smart Chain](reference/bnb.md), [Polygon](reference/polygon.md) | Network-agnostic | No network field. The same 20-byte value is valid on every EVM-compatible chain. |
 | [Solana](reference/sol.md) | Network-agnostic | No network field. The same 32-byte key format is used on mainnet and its test clusters. |
 | [TRON](reference/trx.md) | Network-agnostic | Version byte `0x41` is shared by mainnet, Shasta, and Nile. |

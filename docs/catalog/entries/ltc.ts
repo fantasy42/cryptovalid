@@ -142,6 +142,8 @@ export const ltc = defineChainDoc<LitecoinAddressType>({
   notVerified: [...COMMON_NOT_VERIFIED, CHECKSUM_NOT_OWNERSHIP],
   limitations: [
     'A `3...` P2SH address is also valid on Bitcoin because both chains use version byte `0x05`.',
+    'MWEB stealth addresses (`ltcmweb1...`, and testnet `tmweb1...`) are not supported and return `UNSUPPORTED_TYPE`.',
+    'Base58 inputs are matched by leading character before decoding: only `L...`, `M...`, and `3...` strings reach the version and length checks, so a Base58Check string with a Litecoin mainnet version byte that does not begin with one of those characters is reported as `UNSUPPORTED_TYPE` rather than `INVALID_LENGTH`.',
   ],
   references: [
     {title: 'Litecoin', url: 'https://litecoin.org/'},

@@ -358,9 +358,8 @@ describe('validateLTC', () => {
   });
 
   describe('wrong-network addresses', () => {
-    // Litecoin Core `key_io_valid.json` test/regtest vectors plus a zero-filled
-    // 66-byte `tmweb` MWEB payload. Each checksum is valid, so dispatch is what
-    // must reject them.
+    // Litecoin Core `key_io_valid.json` test/regtest vectors. Each checksum is
+    // valid, so dispatch is what must reject them.
     it.each([
       {
         label: 'testnet P2PKH (version byte 0x6f)',
@@ -378,11 +377,6 @@ describe('validateLTC', () => {
         label: 'regtest Bech32 (rltc HRP)',
         address: 'rltc1q3kquwp848h4juq7rl5q3wqsr29pd3d6wprzz8k',
       },
-      {
-        label: 'testnet MWEB Bech32 (tmweb HRP)',
-        address:
-          'tmweb1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmhk420',
-      },
     ])('rejects $label', ({address}) => {
       expectInvalid(
         address,
@@ -390,6 +384,72 @@ describe('validateLTC', () => {
         'Unsupported address format or prefix'
       );
     });
+  });
+
+  describe('MWEB stealth addresses (unsupported)', () => {
+    // Real mainnet MWEB address (Bech32 HRP `ltcmweb`, 66-byte payload). The
+    // uppercase form starts with `L`, so without the early guard it is decoded
+    // as Base58 and the failure code lies about why it was rejected.
+    const MAINNET_MWEB =
+      'ltcmweb1qqvc0wyuk2r39ed482htlt5zxcqfzkqps0eev3rlejnrem0n79z2jzq5lhlv79ffu4c3v4au9z3ewks8raaz9f8t04634akevlwfdgkmkkq2cvvue';
+
+    it.each([
+      {label: 'mainnet (ltcmweb)', address: MAINNET_MWEB},
+      {
+        label: 'mainnet uppercase (LTCMWEB)',
+        address: MAINNET_MWEB.toUpperCase(),
+      },
+      {
+        label: 'testnet (tmweb)',
+        // Generated: zero-filled 66-byte payload, valid Bech32 checksum.
+        address:
+          'tmweb1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqmhk420',
+      },
+    ])('rejects $label as unsupported', ({address}) => {
+      expectInvalid(
+        address,
+        ValidationErrorCodes.UNSUPPORTED_TYPE,
+        'MWEB stealth addresses are not supported'
+      );
+    });
+  });
+
+  describe('Base58 dispatch precedence', () => {
+    // The leading character selects the decoder before the version byte is
+    // read, so one defect — a mainnet version byte with a wrong payload length
+    // — reports different codes. Pin both sides so a dispatch change cannot
+    // silently swap them.
+    it.each([
+      {
+        label: '0x30 with a 1-byte payload and no L/M/3 prefix',
+        address: 'QuPQKrhs',
+        code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+        message: 'Unsupported address format or prefix',
+      },
+      {
+        label: '0x30 with a 5-byte payload behind `3`',
+        address: '3hQnq6k2RSauVP',
+        code: ValidationErrorCodes.INVALID_LENGTH,
+        message: 'must be 20 bytes',
+      },
+      {
+        label: '0x32 with a 21-byte payload and no L/M/3 prefix',
+        address: '2XoTDkGvJj6AHy51drH4SRytxw9rq931vzbs',
+        code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+        message: 'Unsupported address format or prefix',
+      },
+      {
+        label: '0x32 with a 5-byte payload behind `3`',
+        address: '3ovnKgpEZ43dRx',
+        code: ValidationErrorCodes.INVALID_LENGTH,
+        message: 'must be 20 bytes',
+      },
+    ])(
+      'reports the dispatch-dependent result: $label',
+      ({address, code, message}) => {
+        expectInvalid(address, code, message);
+      }
+    );
   });
 
   describe('edge cases', () => {

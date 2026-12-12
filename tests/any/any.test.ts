@@ -26,6 +26,8 @@ const VALID_LTC_P2SH = '3LpLGam2zqr9abEhjsW7t99g81Bavt3wY7'; // legacy P2SH, sta
 const VALID_LTC_BECH32 = 'ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9w';
 const VALID_LTC_BECH32M =
   'ltc1px9hnhzeryfrdq8srwtxj40phw8scg29euc726hg28xy96frk089q3d3t5f';
+const LTC_MWEB_ADDRESS =
+  'ltcmweb1qqvc0wyuk2r39ed482htlt5zxcqfzkqps0eev3rlejnrem0n79z2jzq5lhlv79ffu4c3v4au9z3ewks8raaz9f8t04634akevlwfdgkmkkq2cvvue';
 const VALID_SOL = '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV';
 const VALID_SOL_44 = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';
 const VALID_TRX = 'T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb';
@@ -289,6 +291,19 @@ describe('validateAny', () => {
       if (!res.isValid) {
         expect(res.code).toBe(ValidationErrorCodes.UNSUPPORTED_TYPE);
         expect(res.original).toBe('vitalik.eth');
+      }
+    });
+
+    it('returns UNSUPPORTED_TYPE for an MWEB address with no matching route', () => {
+      // MWEB is out of scope for the Litecoin entry, and no route predicate
+      // matches `ltcmweb1...`; the router must not report a matched-route
+      // decode error for it.
+      const res = validateAny(LTC_MWEB_ADDRESS);
+      expect(res.isValid).toBe(false);
+      if (!res.isValid) {
+        expect(res.code).toBe(ValidationErrorCodes.UNSUPPORTED_TYPE);
+        expect(res.message).toBe('Address format not recognized');
+        expect(res.original).toBe(LTC_MWEB_ADDRESS);
       }
     });
   });

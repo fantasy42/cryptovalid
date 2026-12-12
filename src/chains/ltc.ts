@@ -37,7 +37,8 @@ export type LTCValidationResult = ValidationResult<LitecoinAddressType>;
  * Validates a Litecoin mainnet address.
  *
  * Supports legacy Base58 (P2PKH `L...`, P2SH `M...` or `3...`) and native SegWit
- * (Bech32 v0 `ltc1q...`, Bech32m v1-16).
+ * (Bech32 v0 `ltc1q...`, Bech32m v1-16). Only mainnet addresses are accepted;
+ * MWEB stealth addresses (`ltcmweb1...`, `tmweb1...`) are rejected.
  *
  * @param address - The Litecoin address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.
@@ -46,6 +47,16 @@ export type LTCValidationResult = ValidationResult<LitecoinAddressType>;
 export const validateLTC = createValidator<LitecoinAddressType>(
   (address, context): ValidationOutcome<LitecoinAddressType> => {
     const lowerAddr = address.toLowerCase();
+
+    // MWEB is a separate Bech32-family format. Reject it before the Base58
+    // dispatch so the uppercase form (`LTCMWEB1...`, which starts with `L`)
+    // is reported as unsupported instead of failing Base58 decoding.
+    if (lowerAddr.startsWith('ltcmweb1') || lowerAddr.startsWith('tmweb1')) {
+      return context.failure({
+        code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+        message: 'MWEB stealth addresses are not supported',
+      });
+    }
 
     if (lowerAddr.startsWith('ltc1')) {
       return validateLtcBech32(address, lowerAddr, context);
