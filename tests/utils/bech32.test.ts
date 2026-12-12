@@ -3,10 +3,13 @@ import {describe, it, expect} from 'vite-plus/test';
 import {
   bech32,
   bech32m,
+  Bech32ErrorCode,
+  mapBech32Error,
   toWords,
   fromWordsUnsafe,
   fromWords,
 } from '../../src/utils/bech32';
+import {ValidationErrorCodes} from '../../src/constants';
 
 function testValid(codec: typeof bech32, fixture: (typeof bech32Valid)[0]) {
   it(`encode & decode "${fixture.string}"`, () => {
@@ -83,6 +86,56 @@ describe('cross‑encoding', () => {
   it('bech32 rejects bech32m addresses and vice versa', () => {
     expect(bech32.decodeUnsafe('A1LQFN3A')).toBeUndefined();
     expect(bech32m.decodeUnsafe('A12UEL5L')).toBeUndefined();
+  });
+});
+
+describe('decodeDetailed', () => {
+  it('returns the decoded words for a valid string', () => {
+    expect(bech32.decodeDetailed('A12UEL5L')).toEqual({
+      isValid: true,
+      prefix: 'a',
+      words: [],
+    });
+  });
+
+  it.each([
+    ['abc1', Bech32ErrorCode.TOO_SHORT, 'too short'],
+    [
+      'a'.repeat(84) + '1' + 'q'.repeat(6),
+      Bech32ErrorCode.EXCEEDS_LENGTH_LIMIT,
+      'Exceeds length limit',
+    ],
+    ['A12Uel5l', Bech32ErrorCode.MIXED_CASE, 'Mixed-case string'],
+    ['pzry9x0s0muk', Bech32ErrorCode.NO_SEPARATOR, 'No separator character'],
+    ['1pzry9x0s0muk', Bech32ErrorCode.MISSING_PREFIX, 'Missing prefix'],
+    [' 1nwldj5', Bech32ErrorCode.INVALID_PREFIX, 'Invalid prefix'],
+    ['abc1rzgt4', Bech32ErrorCode.DATA_TOO_SHORT, 'Data too short'],
+    ['x1b4n0q5v', Bech32ErrorCode.INVALID_CHARACTER, 'Unknown character'],
+    ['A12UEL5M', Bech32ErrorCode.CHECKSUM_MISMATCH, 'Invalid checksum'],
+  ])('reports the reason for "%s"', (str, code, message) => {
+    const result = bech32.decodeDetailed(str);
+
+    expect(result.isValid).toBe(false);
+    if (!result.isValid) {
+      expect(result.code).toBe(code);
+      expect(result.message).toContain(message);
+    }
+  });
+});
+
+describe('mapBech32Error', () => {
+  it.each([
+    [Bech32ErrorCode.TOO_SHORT, ValidationErrorCodes.INVALID_LENGTH],
+    [Bech32ErrorCode.EXCEEDS_LENGTH_LIMIT, ValidationErrorCodes.INVALID_LENGTH],
+    [Bech32ErrorCode.DATA_TOO_SHORT, ValidationErrorCodes.INVALID_LENGTH],
+    [Bech32ErrorCode.MIXED_CASE, ValidationErrorCodes.MIXED_CASE],
+    [Bech32ErrorCode.NO_SEPARATOR, ValidationErrorCodes.INVALID_PREFIX],
+    [Bech32ErrorCode.MISSING_PREFIX, ValidationErrorCodes.INVALID_PREFIX],
+    [Bech32ErrorCode.INVALID_PREFIX, ValidationErrorCodes.INVALID_PREFIX],
+    [Bech32ErrorCode.INVALID_CHARACTER, ValidationErrorCodes.INVALID_ENCODING],
+    [Bech32ErrorCode.CHECKSUM_MISMATCH, ValidationErrorCodes.INVALID_CHECKSUM],
+  ])('maps %s to a public code', (reason, code) => {
+    expect(mapBech32Error(reason)).toBe(code);
   });
 });
 

@@ -93,8 +93,20 @@ const invalidBech32Cases: InvalidCase[] = [
   {
     label: 'too short to decode',
     address: invalidBech32.tooShort,
-    code: ValidationErrorCodes.INVALID_CHECKSUM,
-    message: 'checksum or encoding',
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: 'too short',
+  },
+  {
+    label: 'data part shorter than the checksum',
+    address: invalidBech32.dataTooShort,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: 'Data too short',
+  },
+  {
+    label: 'invalid character in the data part',
+    address: invalidBech32.invalidCharacter,
+    code: ValidationErrorCodes.INVALID_ENCODING,
+    message: 'Unknown character',
   },
   {
     label: 'empty data section',

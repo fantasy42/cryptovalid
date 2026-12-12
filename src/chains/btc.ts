@@ -4,7 +4,12 @@ import type {
   ValidationOutcome,
 } from '../utils/createValidator';
 
-import {bech32, bech32m, fromWordsUnsafe} from '../utils/bech32';
+import {
+  bech32,
+  bech32m,
+  fromWordsUnsafe,
+  mapBech32Error,
+} from '../utils/bech32';
 import {base58} from '../utils/base58';
 import {base58Check, mapBase58CheckError} from '../utils/base58Check';
 import {createBatchValidator} from '../utils/createBatchValidator';
@@ -95,18 +100,24 @@ function validateBech32(
   let isBech32m = false;
 
   // Try Bech32 (v0), fall back to Bech32m (v1+)
-  try {
-    decoded = bech32.decode(lower, BECH32_MAX_LENGTH);
-  } catch {
-    try {
-      decoded = bech32m.decode(lower, BECH32_MAX_LENGTH);
-      isBech32m = true;
-    } catch {
+  const bech32Result = bech32.decodeDetailed(lower, BECH32_MAX_LENGTH);
+
+  if (bech32Result.isValid) {
+    decoded = bech32Result;
+  } else {
+    const bech32mResult = bech32m.decodeDetailed(lower, BECH32_MAX_LENGTH);
+
+    if (!bech32mResult.isValid) {
+      // Report why decoding failed instead of collapsing every reason into a
+      // checksum error: a checksum is only verified once the string parses.
       return failure({
-        code: ValidationErrorCodes.INVALID_CHECKSUM,
-        message: 'Invalid Bech32/Bech32m checksum or encoding',
+        code: mapBech32Error(bech32Result.code),
+        message: bech32Result.message,
       });
     }
+
+    decoded = bech32mResult;
+    isBech32m = true;
   }
 
   if (decoded.prefix !== 'bc') {

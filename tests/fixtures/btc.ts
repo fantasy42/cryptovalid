@@ -56,10 +56,24 @@ export const BTC_ADDRESSES = {
     /** BIP173 invalid checksum vector. */
     checksum: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5',
     /**
-     * Too short to decode. The validator reports `INVALID_CHECKSUM` for all
-     * Bech32 decode failures; this pins that documented catch-all behavior.
+     * Shorter than the eight-character minimum Bech32 length. The string is
+     * rejected before any checksum comparison, so it reports `INVALID_LENGTH`.
      */
     tooShort: 'bc1q',
+    /**
+     * Generated: eight characters, but the data part after the separator is
+     * only five characters, one short of the six-character checksum. Rejected
+     * before any checksum comparison, so it reports `INVALID_LENGTH`.
+     * (Every data character is in the Bech32 alphabet, so only the length can
+     * fail.)
+     */
+    dataTooShort: 'bc1qqqqq',
+    /**
+     * Generated: `b` is outside the Bech32 alphabet. The decoder fails while
+     * parsing the data part, before it can compare the checksum, so the string
+     * reports `INVALID_ENCODING`.
+     */
+    invalidCharacter: 'bc1qbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
     /** BIP350 invalid vector: empty data section. */
     emptyData: 'bc1gmk9yu',
     /**
