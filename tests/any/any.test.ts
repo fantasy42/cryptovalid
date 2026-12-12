@@ -380,7 +380,7 @@ describe('validateAny', () => {
       expect(res.isValid).toBe(false);
       if (!res.isValid) {
         expect(res.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
-        expect(res.message).toBe('Invalid Bech32/Bech32m checksum or encoding');
+        expect(res.message).toContain('Invalid checksum for');
         expect(res.original).toBe(INVALID_LTC_BECH32);
       }
     });

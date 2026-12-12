@@ -58,7 +58,7 @@ Native SegWit version 0 address with a 20- or 32-byte witness program.
 - Checks: `ltc` HRP; Bech32 checksum; witness version 0; 20- or 32-byte witness program; mixed case rejected
 - Limitations: The BIP173 90-character limit is not enforced; the shared 256-character input cap is the only address-length limit.
 - Valid: `ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9w` -> `Bech32`
-- Invalid: `ltc1qyl0g7j3ew5czqzyjrxcth5p5u6hx0p2g5y2z2b` -> `INVALID_CHECKSUM`
+- Invalid: `ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9x` -> `INVALID_CHECKSUM`
 
 ### Bech32m v1+
 

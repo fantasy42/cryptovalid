@@ -89,7 +89,9 @@ export const ltc = defineChainDoc<LitecoinAddressType>({
         valid: ['ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9w'],
         invalid: [
           {
-            address: 'ltc1qyl0g7j3ew5czqzyjrxcth5p5u6hx0p2g5y2z2b',
+            // One-character typo of the valid example above: every character is
+            // in the Bech32 alphabet, so only the checksum verification fails.
+            address: 'ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9x',
             code: ValidationErrorCodes.INVALID_CHECKSUM,
           },
         ],

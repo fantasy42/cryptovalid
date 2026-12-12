@@ -69,6 +69,17 @@ describe('validateLTC', () => {
       expect(result.isValid).toBe(true);
       if (result.isValid) expect(result.type).toBe('Bech32m');
     });
+
+    it('validates the witness version 16 boundary (Bech32m)', () => {
+      const address = 'ltc1sqqqqfscyl9';
+      const result = validateLTC(address);
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.type).toBe('Bech32m');
+        expect(result.address).toBe(address);
+        expect(result.original).toBe(address);
+      }
+    });
   });
 
   describe('negative cases (invalid Base58)', () => {
@@ -137,24 +148,53 @@ describe('validateLTC', () => {
       }
     });
 
-    it('fails on invalid HRP (bc1)', () => {
-      const bcAddress = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
-      const result = validateLTC(bcAddress);
-      expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.UNSUPPORTED_TYPE);
-      }
+    it('fails at dispatch on a non-Litecoin Bech32 prefix (bc1)', () => {
+      // Dispatch only routes `ltc1...` strings to the Bech32 decoder, so a
+      // Bitcoin address never reaches the HRP check.
+      expectInvalid(
+        'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
+        ValidationErrorCodes.UNSUPPORTED_TYPE,
+        'Unsupported address format or prefix'
+      );
     });
 
+    // A one-character change from the valid `...ec9w` example. Every character
+    // is in the Bech32 alphabet, so only the checksum can fail.
     it('fails on invalid checksum', () => {
-      const invalid = 'ltc1qyl0g7j3ew5czqzyjrxcth5p5u6hx0p2g5y2z2b';
-      const result = validateLTC(invalid);
-      expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
-        expect(result.message).toContain('checksum');
-      }
+      expectInvalid(
+        'ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9x',
+        ValidationErrorCodes.INVALID_CHECKSUM,
+        'Invalid checksum for'
+      );
     });
+
+    // Generated: each string parses far enough for the decoder to name a
+    // reason, so none of them may be reported as a checksum failure.
+    it.each([
+      {
+        label: 'shorter than the eight-character minimum',
+        address: 'ltc1q',
+        code: ValidationErrorCodes.INVALID_LENGTH,
+        message: 'too short',
+      },
+      {
+        label: 'data part shorter than the checksum',
+        address: 'ltc1qqqqq',
+        code: ValidationErrorCodes.INVALID_LENGTH,
+        message: 'Data too short',
+      },
+      {
+        label: 'character outside the Bech32 alphabet',
+        address: 'ltc1qiqqqqq',
+        code: ValidationErrorCodes.INVALID_ENCODING,
+        message: 'Unknown character',
+      },
+    ])(
+      'reports the decode failure reason: $label',
+      ({address, code, message}) => {
+        expectInvalid(address, code, message);
+      }
+    );
 
     // Zero-filled v0 programs of every rejected length, generated once with the
     // repository Bech32 codec. Each checksum is valid, so the length rule is
@@ -194,14 +234,48 @@ describe('validateLTC', () => {
       );
     });
 
-    it('fails on encoding-version mismatch (v1 with Bech32)', () => {
-      const malformed =
-        'ltc1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqhc79vu';
-      const result = validateLTC(malformed);
-      expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.code).toMatch(/INVALID_CHECKSUM|INVALID_ENCODING/);
-      }
+    // Generated unless noted: each vector decodes cleanly and reaches one
+    // chain-specific branch, so the exact code identifies the branch.
+    it.each([
+      {
+        label: 'crafted HRP starting with ltc1',
+        address: 'ltc1x1qqyqszqgpqyqszqgpqyqszqgpqyqszqgp8p2l7d',
+        code: ValidationErrorCodes.INVALID_PREFIX,
+        message: 'human-readable part',
+      },
+      {
+        label: 'missing witness version',
+        address: 'ltc153m7rf',
+        code: ValidationErrorCodes.INVALID_FORMAT,
+        message: 'Missing witness version',
+      },
+      {
+        label: 'witness version 17',
+        address: 'ltc13qqqqd37z6y',
+        code: ValidationErrorCodes.INVALID_VERSION,
+        message: 'must be 0-16',
+      },
+      {
+        label: 'non-zero witness program padding',
+        address: 'ltc1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqp9ysmpp',
+        code: ValidationErrorCodes.INVALID_FORMAT,
+        message: 'non-zero padding',
+      },
+      {
+        label: 'v0 encoded with Bech32m',
+        address: 'ltc1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq5e5u7z',
+        code: ValidationErrorCodes.INVALID_ENCODING,
+        message: 'Version 0 must use Bech32',
+      },
+      {
+        label: 'v1 encoded with Bech32',
+        address:
+          'ltc1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqhc79vu',
+        code: ValidationErrorCodes.INVALID_ENCODING,
+        message: 'Version 1+ must use Bech32m',
+      },
+    ])('fails on a reached branch: $label', ({address, code, message}) => {
+      expectInvalid(address, code, message);
     });
   });
 
