@@ -70,6 +70,31 @@ export const BTC_ADDRESSES = {
     /** BIP350 invalid vector: v0 with a 16-byte program. */
     v0Program16: 'BC1QR508D6QEJXTDG4Y5R3ZARVARYV98GJ9P',
     /**
+     * Generated: v0 with a 19-byte program (one below the 20-byte minimum).
+     * Valid Bech32 checksum, invalid because v0 programs must be 20 or 32
+     * bytes.
+     */
+    v0Program19: 'bc1qw46h2at4w46h2at4w46h2at4w46h2ag7tt3jg',
+    /**
+     * Generated: v0 with a 21-byte program (one above the 20-byte minimum).
+     * Valid Bech32 checksum, invalid because v0 programs must be 20 or 32
+     * bytes.
+     */
+    v0Program21: 'bc1qw46h2at4w46h2at4w46h2at4w46h2at4w5dw6xva',
+    /**
+     * Generated: v0 with a 31-byte program (one below the 32-byte maximum).
+     * Valid Bech32 checksum, invalid because v0 programs must be 20 or 32
+     * bytes.
+     */
+    v0Program31: 'bc1qw46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w5na578j',
+    /**
+     * Generated: v0 with a 33-byte program (one above the 32-byte maximum).
+     * Valid Bech32 checksum, invalid because v0 programs must be 20 or 32
+     * bytes.
+     */
+    v0Program33:
+      'bc1qw46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2at4w46h2hwyjw8',
+    /**
      * Generated: v1 with an empty program. Valid Bech32m checksum, invalid
      * because witness programs must be at least 2 bytes.
      */

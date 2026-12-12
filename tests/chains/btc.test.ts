@@ -115,6 +115,30 @@ const invalidBech32Cases: InvalidCase[] = [
     message: '20 or 32 bytes',
   },
   {
+    label: 'v0 19-byte program (below 20)',
+    address: invalidBech32.v0Program19,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '20 or 32 bytes',
+  },
+  {
+    label: 'v0 21-byte program (above 20)',
+    address: invalidBech32.v0Program21,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '20 or 32 bytes',
+  },
+  {
+    label: 'v0 31-byte program (below 32)',
+    address: invalidBech32.v0Program31,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '20 or 32 bytes',
+  },
+  {
+    label: 'v0 33-byte program (above 32)',
+    address: invalidBech32.v0Program33,
+    code: ValidationErrorCodes.INVALID_LENGTH,
+    message: '20 or 32 bytes',
+  },
+  {
     label: 'v1 empty program',
     address: invalidBech32.v1Program0,
     code: ValidationErrorCodes.INVALID_LENGTH,
