@@ -14,8 +14,9 @@ import {prevalidate, toValidationFailure} from '../utils/prevalidate';
  *
  * @param address - The address string to validate.
  * @returns An `AnyValidationResult` indicating success with all matching
- *          chain names, or failure with the first failure from the most
- *          specific matching route.
+ *          chain names, or failure with the first failure from the first
+ *          matching route in route order.
+ * @see https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/any.md
  */
 export function validateAny(address: string): AnyValidationResult {
   const preResult = prevalidate(address);
@@ -35,6 +36,7 @@ export function validateAny(address: string): AnyValidationResult {
  *
  * @param items - Array of addresses or `BatchItem` objects.
  * @returns Array of `AnyBatchValidationResult`, preserving input order.
+ * @throws {TypeError} When `items` is not an array.
  */
 export function validateAnyBatch(
   items: readonly BatchItem[]

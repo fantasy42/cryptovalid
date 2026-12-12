@@ -20,12 +20,13 @@ export type XRPValidationResult = ValidationResult<XRPAddressType>;
 /**
  * Validates an XRP Ledger address.
  *
- * Supports standard Base58 Classic addresses (starting with 'r') and
- * X‑Addresses (starting with 'X') for Mainnet. Verifies double‑SHA256 checksum
- * and network‑specific version bytes.
+ * Classic `r...` addresses are network-agnostic; X-Addresses (`X...`) are
+ * mainnet-only and use mainnet version bytes. Both verify the double-SHA256
+ * Base58Check checksum.
  *
  * @param address - The XRP address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.
+ * @see https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/xrp.md
  */
 export const validateXRP = createValidator<XRPAddressType>(
   (address, {failure, success}): ValidationOutcome<XRPAddressType> => {
@@ -109,5 +110,6 @@ export const validateXRP = createValidator<XRPAddressType>(
  *
  * @param items - Array of addresses or `BatchItem` objects.
  * @returns Array of `BatchValidationResult`, preserving input order.
+ * @throws {TypeError} When `items` is not an array.
  */
 export const validateXRPBatch = createBatchValidator(validateXRP);

@@ -18,14 +18,15 @@ export type StellarAddressType = 'Standard' | 'Muxed';
 export type XLMValidationResult = ValidationResult<StellarAddressType>;
 
 /**
- * Validates a Stellar mainnet address.
+ * Validates a Stellar-format account address.
  *
- * Accepts standard (G…) and muxed (M…) accounts. Performs full validation:
- * prefix, length, Base32 encoding, version byte, key length, and CRC16‑XModem checksum.
- * Rejects secret seeds, claimable balances, and other non‑account strings.
+ * Accepts standard (`G...`) and muxed (`M...`) accounts and verifies the
+ * Base32 encoding, version byte, payload length, and CRC16-XModem checksum.
+ * The address does not encode a network.
  *
  * @param address - The Stellar address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.
+ * @see https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/xlm.md
  */
 export const validateXLM = createValidator<StellarAddressType>(
   (address, context): ValidationOutcome<StellarAddressType> => {
@@ -124,11 +125,12 @@ export const validateXLM = createValidator<StellarAddressType>(
 );
 
 /**
- * Validates a batch of Stellar mainnet addresses.
+ * Validates a batch of Stellar-format account addresses.
  *
  * Wraps `validateXLM`; processes all items and collects results in order.
  *
  * @param items - Array of addresses or `BatchItem` objects.
  * @returns Array of `BatchValidationResult`, preserving input order.
+ * @throws {TypeError} When `items` is not an array.
  */
 export const validateXLMBatch = createBatchValidator(validateXLM);

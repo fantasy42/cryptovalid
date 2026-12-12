@@ -40,6 +40,7 @@ export type BTCValidationResult = ValidationResult<BitcoinAddressType>;
  *
  * @param address - The Bitcoin address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.
+ * @see https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/btc.md
  */
 export const validateBTC = createValidator<BitcoinAddressType>(
   (address, context): ValidationOutcome<BitcoinAddressType> => {
@@ -67,6 +68,7 @@ export const validateBTC = createValidator<BitcoinAddressType>(
  *
  * @param items - Array of addresses or `BatchItem` objects.
  * @returns Array of `BatchValidationResult`, preserving input order.
+ * @throws {TypeError} When `items` is not an array.
  */
 export const validateBTCBatch = createBatchValidator(validateBTC);
 

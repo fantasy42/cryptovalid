@@ -18,13 +18,15 @@ export type TronAddressType = 'TRON';
 export type TronValidationResult = ValidationResult<TronAddressType>;
 
 /**
- * Validates a TRON mainnet address.
+ * Validates a TRON-format address that starts with `T`.
  *
- * Checks the Base58Check encoding, double‑SHA256 checksum, and the `T` prefix
- * (version byte 0x41). The public key hash must be exactly 20 bytes.
+ * Verifies the Base58Check encoding, double-SHA256 checksum, 20-byte public
+ * key hash, and version byte `0x41`. The same byte is shared by TRON mainnet
+ * and testnets, so the address does not identify a network.
  *
  * @param address - The TRON address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.
+ * @see https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/trx.md
  */
 export const validateTRX = createValidator<TronAddressType>(
   (address, {failure, success}): ValidationOutcome<TronAddressType> => {
@@ -62,31 +64,36 @@ export const validateTRX = createValidator<TronAddressType>(
 );
 
 /**
- * Validates a batch of TRON mainnet addresses.
+ * Validates a batch of TRON-format addresses.
  *
  * Wraps `validateTRX`; processes all items and collects results in order.
  *
  * @param items - Array of addresses or `BatchItem` objects.
  * @returns Array of `BatchValidationResult`, preserving input order.
+ * @throws {TypeError} When `items` is not an array.
  */
 export const validateTRXBatch = createBatchValidator(validateTRX);
 
 /**
- * Validates a TRC‑20 token address on the TRON network.
+ * Validates a TRC-20 token address using the TRON address format.
  *
- * Alias of `validateTRX` – same format and checksum rules.
+ * Alias of `validateTRX`; applies the same Base58Check checks. It does not
+ * verify the token contract, balance, or transfer eligibility, and version
+ * byte `0x41` is shared by TRON mainnet and testnets.
  *
- * @param address - The TRC‑20 address to validate.
+ * @param address - The TRC-20 address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.
+ * @see https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/trx.md
  */
 export const validateTRC20 = validateTRX;
 
 /**
- * Validates a batch of TRC‑20 token addresses on the TRON network.
+ * Validates a batch of TRC-20 token addresses.
  *
  * Alias for `validateTRXBatch`.
  *
  * @param items - Array of addresses or `BatchItem` objects.
  * @returns Array of `BatchValidationResult`, preserving input order.
+ * @throws {TypeError} When `items` is not an array.
  */
 export const validateTRC20Batch = validateTRXBatch;
