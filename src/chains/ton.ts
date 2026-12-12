@@ -27,6 +27,8 @@ const TEST_FLAG = 0x80;
 
 const RAW_REGEXP = /^(-?\d+):([a-fA-F0-9]{64})$/i;
 const FRIENDLY_REGEXP = /^[A-Za-z0-9+/_-]{48}$/;
+// Canonical decimal spelling: no leading zeros, no `-0`, no `+` sign.
+const CANONICAL_WORKCHAIN_REGEXP = /^(?:0|-?[1-9][0-9]*)$/;
 
 /**
  * Validates a TON (The Open Network) address.
@@ -51,9 +53,11 @@ export const validateTON = createValidator<TONAddressType>(
       }
 
       const workchainString = match[1];
-      const workchain = Number.parseInt(workchainString, 10);
 
-      if (Number.isNaN(workchain) || String(workchain) !== workchainString) {
+      // Test the decimal spelling directly. A numeric round-trip is only a
+      // canonicality test below 2^53, where `String(Number(x))` stops
+      // reproducing the input digits.
+      if (!CANONICAL_WORKCHAIN_REGEXP.test(workchainString)) {
         return context.failure({
           code: ValidationErrorCodes.INVALID_FORMAT,
           message: 'Invalid workchain identifier',
@@ -67,15 +71,7 @@ export const validateTON = createValidator<TONAddressType>(
     }
 
     if (FRIENDLY_REGEXP.test(address)) {
-      let data: Uint8Array;
-      try {
-        data = decodeBase64To36Bytes(address);
-      } catch {
-        return context.failure({
-          code: ValidationErrorCodes.INVALID_ENCODING,
-          message: 'Malformed user-friendly base64 encoding payload',
-        });
-      }
+      const data = decodeBase64To36Bytes(address);
 
       // 34-byte payload + 2-byte CRC16
       const payload = data.subarray(0, 34);

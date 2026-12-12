@@ -1,8 +1,52 @@
 import {describe, it, expect} from 'vite-plus/test';
 
+import type {TONAddressType} from '../../src/chains/ton';
+
 import {crc16Ton} from '../../src/utils/crc16';
 import {validateTON} from '../../src/chains/ton';
 import {ValidationErrorCodes} from '../../src/constants';
+
+// Official user-friendly vectors. The TEP-0002 examples are base64url (they
+// contain `_`), so they pin the base64url normalization in `src/chains/ton.ts`.
+// TEP-0002 §Specification:
+// https://github.com/ton-blockchain/TEPs/blob/master/text/0002-address.md
+// docs.ton.org §Encoding: https://docs.ton.org/foundations/addresses/formats
+const USER_FRIENDLY_REFERENCE_VECTORS: ReadonlyArray<{
+  label: string;
+  address: string;
+  type: TONAddressType;
+}> = [
+  {
+    label: 'TEP-0002 bounceable',
+    address: 'Ef_lZ1T4NCb2mwkme9h2rJfESCE0W34ma9lWp7-_uY3zXDvq',
+    type: 'UserFriendly-Bounceable',
+  },
+  {
+    label: 'TEP-0002 non-bounceable',
+    address: 'Uf_lZ1T4NCb2mwkme9h2rJfESCE0W34ma9lWp7-_uY3zXGYv',
+    type: 'UserFriendly-NonBounceable',
+  },
+  {
+    label: 'docs bounceable',
+    address: 'EQDKbjIcfM6ezt8KjKJJLshZJJSqX7XOA4ff-W72r5gqPrHF',
+    type: 'UserFriendly-Bounceable',
+  },
+  {
+    label: 'docs non-bounceable',
+    address: 'UQDKbjIcfM6ezt8KjKJJLshZJJSqX7XOA4ff-W72r5gqPuwA',
+    type: 'UserFriendly-NonBounceable',
+  },
+  {
+    label: 'docs testnet bounceable',
+    address: 'kQDKbjIcfM6ezt8KjKJJLshZJJSqX7XOA4ff-W72r5gqPgpP',
+    type: 'UserFriendly-Testnet-Bounceable',
+  },
+  {
+    label: 'docs testnet non-bounceable',
+    address: '0QDKbjIcfM6ezt8KjKJJLshZJJSqX7XOA4ff-W72r5gqPleK',
+    type: 'UserFriendly-Testnet-NonBounceable',
+  },
+];
 
 describe('validateton', () => {
   describe('positive cases (valid mainnet & testnet)', () => {
@@ -88,6 +132,40 @@ describe('validateton', () => {
         expect(result.type).toBe('Raw');
       }
     });
+
+    it('validates raw addresses with uppercase hex and preserves case', () => {
+      const address = `0:${'ABCDEF0123456789'.repeat(4)}`;
+      const result = validateTON(address);
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.type).toBe('Raw');
+        expect(result.address).toBe(address);
+        expect(result.original).toBe(address);
+      }
+    });
+
+    it('preserves mixed-case raw hex without normalizing it', () => {
+      const address = `0:${'AbCdEf0123456789'.repeat(4)}`;
+      const result = validateTON(address);
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.address).toBe(address);
+        expect(result.original).toBe(address);
+      }
+    });
+
+    it.each(USER_FRIENDLY_REFERENCE_VECTORS)(
+      'validates the official $label vector',
+      ({address, type}) => {
+        const result = validateTON(address);
+        expect(result.isValid).toBe(true);
+        if (result.isValid) {
+          expect(result.type).toBe(type);
+          expect(result.address).toBe(address);
+          expect(result.original).toBe(address);
+        }
+      }
+    );
   });
 
   describe('negative cases (invalid user-friendly vectors)', () => {
@@ -159,6 +237,29 @@ describe('validateton', () => {
         expect(result.message).toContain('tag');
       }
     });
+
+    it('rejects the armored Ed25519 public key from TEP-0002', () => {
+      // TEP-0002 §Public keys: 48 characters, but tag bytes 0x3E 0xE6.
+      const result = validateTON(
+        'Pubjns2gp7DGCnEH7EOWeCnb6Lw1akm538YYaz6sdLVHfRB2'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
+        expect(result.message).toContain('tag');
+      }
+    });
+
+    it('rejects the 55-character ADNL address from TEP-0002', () => {
+      // TEP-0002 §ADNL address: base32, not a 48-character TON address.
+      const result = validateTON(
+        'vcqmha5j3ceve35ammfrhqty46rkhi455otydstv66pk2tmf7rl25f3'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.UNSUPPORTED_TYPE);
+      }
+    });
   });
 
   describe('negative cases (invalid raw structures)', () => {
@@ -193,6 +294,45 @@ describe('validateton', () => {
     });
   });
 
+  describe('raw workchain canonicality', () => {
+    // The catalog documents a canonical-decimal check and no numeric range,
+    // so acceptance depends on the spelling only, never on float precision.
+    it.each(['01', '00', '-0', '007', '-01', '000'])(
+      'rejects the non-canonical workchain %s',
+      (workchain) => {
+        const result = validateTON(`${workchain}:${'ab'.repeat(32)}`);
+        expect(result.isValid).toBe(false);
+        if (!result.isValid) {
+          expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
+          expect(result.message).toBe('Invalid workchain identifier');
+        }
+      }
+    );
+
+    it.each([
+      '0',
+      '-1',
+      '127',
+      '2147483647',
+      '2147483648',
+      '4294967295',
+      '-2147483648',
+      '-2147483649',
+      '10000000000000000000',
+      '10000000000000000001',
+      '9223372036854775807',
+      '1152921504606846976',
+    ])('accepts the canonical decimal workchain %s', (workchain) => {
+      const address = `${workchain}:${'ab'.repeat(32)}`;
+      const result = validateTON(address);
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.type).toBe('Raw');
+        expect(result.address).toBe(address);
+      }
+    });
+  });
+
   describe('edge cases', () => {
     it('handles unexpected structural formats safely', () => {
       const result1 = validateTON('bitcoin_style_address');
@@ -205,6 +345,36 @@ describe('validateton', () => {
       expect(result2.isValid).toBe(false);
       if (!result2.isValid) {
         expect(result2.code).toBe(ValidationErrorCodes.UNSUPPORTED_TYPE);
+      }
+    });
+  });
+
+  describe('runtime environment failures', () => {
+    it('maps a missing atob global to INTERNAL_ERROR', () => {
+      // A 48-character user-friendly string always decodes, so the only way
+      // the decoder throws is an environment failure. The factory must map
+      // that to INTERNAL_ERROR, not to a caller-input error.
+      const address = 'EQDKbjIcfM6ezt8KjKJJLshZJJSqX7XOA4ff-W72r5gqPrHF';
+      const originalAtob = globalThis.atob;
+      Object.defineProperty(globalThis, 'atob', {
+        configurable: true,
+        value: undefined,
+        writable: true,
+      });
+
+      try {
+        const result = validateTON(address);
+        expect(result.isValid).toBe(false);
+        if (!result.isValid) {
+          expect(result.code).toBe(ValidationErrorCodes.INTERNAL_ERROR);
+          expect(result.message).toBe('Internal validation error');
+        }
+      } finally {
+        Object.defineProperty(globalThis, 'atob', {
+          configurable: true,
+          value: originalAtob,
+          writable: true,
+        });
       }
     });
   });

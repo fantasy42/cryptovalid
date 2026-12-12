@@ -110,7 +110,8 @@ Testnet user-friendly address with the non-bounceable tag.
 
 ## References
 
-- [TON addresses](https://docs.ton.org/learn/overviews/addresses)
+- [TON address formats](https://docs.ton.org/foundations/addresses/formats)
+- [TON addresses overview](https://docs.ton.org/foundations/addresses/overview)
 
 ---
 

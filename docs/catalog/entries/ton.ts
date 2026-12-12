@@ -176,8 +176,12 @@ export const ton = defineChainDoc<TONAddressType>({
   ],
   references: [
     {
-      title: 'TON addresses',
-      url: 'https://docs.ton.org/learn/overviews/addresses',
+      title: 'TON address formats',
+      url: 'https://docs.ton.org/foundations/addresses/formats',
+    },
+    {
+      title: 'TON addresses overview',
+      url: 'https://docs.ton.org/foundations/addresses/overview',
     },
   ],
 });
