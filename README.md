@@ -2,26 +2,28 @@
 
 # cryptovalid
 
-**Format and checksum validation for Bitcoin, Ethereum, Solana, and seven more chains — in one synchronous, type-safe API.**
+**Format and checksum validation for Bitcoin, Ethereum, Solana, and other major chains — one synchronous, type-safe API.**
 
 [![npm version](https://img.shields.io/npm/v/cryptovalid.svg?style=flat-square)](https://www.npmjs.com/package/cryptovalid)
 [![Test](https://github.com/fantasy42/cryptovalid/actions/workflows/test.yml/badge.svg)](https://github.com/fantasy42/cryptovalid/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](https://github.com/fantasy42/cryptovalid/blob/master/LICENSE)
 [![Node.js](https://img.shields.io/node/v/cryptovalid.svg?style=flat-square)](https://nodejs.org)
 
-[Quick start](#quick-start) · [Supported chains](#supported-chains) · [Batch](#batch-validation) · [Router](#universal-validation) · [Errors](#error-codes) · [API](#api-and-entry-points) · [Documentation](#documentation) · [Security](#security)
+[Quick start](#quick-start) · [Supported chains](#supported-chains) · [Batch](#batch-validation) · [Router](#universal-validation) · [Errors](#error-codes) · [API](#api-and-imports) · [Documentation](#documentation) · [Security](#security)
 
 </div>
 
-**Stop bad addresses before funds move.** `cryptovalid` checks the shape of an address and, where the chain defines one, its checksum. Every validator returns a typed result instead of throwing, and the library works offline and ships as tree-shakeable entry points.
+**Stop bad addresses before funds move.** `cryptovalid` checks the shape of an address and, where the chain defines one, its checksum. Every validator returns a typed result instead of throwing, and the library works offline and ships as tree-shakeable modules.
 
-- **Checksums where the format defines one.** Base58Check, Bech32/Bech32m, and CRC16 are verified, and EIP-55 is verified for mixed-case EVM input. This catches typos that a shape-only regex would miss.
-- **Ten chains, one contract.** Bitcoin, Ethereum, BNB, Polygon, Solana, TRON, Litecoin, XRP, Stellar, and TON all return the same `isValid` result and stable error codes.
-- **Batch built in.** Validate arrays of strings or `{address, id}` objects; every result keeps its index, optional id, and trimmed input.
-- **Typed and small.** Discriminated unions, per-chain entry points, ESM + CommonJS + declarations, and one direct runtime dependency (`@noble/hashes`).
+## Features
+
+- **Checksums where the format defines one.** Base58Check, Bech32/Bech32m, EIP-55 for mixed-case EVM input, and CRC16 are verified, catching typos that a shape-only regex would miss.
+- **One result shape across chains.** Every chain validator returns the same `isValid` result and stable error codes, so the same integration code works everywhere.
+- **Batch built in.** Validate arrays of strings or `{address, id}` objects; each result keeps its index, optional id, and trimmed input.
+- **Typed and small.** Discriminated unions, per-chain imports, ESM + CommonJS with declarations, and one direct runtime dependency (`@noble/hashes`).
 - **Runs anywhere.** Node.js 22.12+, browsers, workers, and edge runtimes. Synchronous, with no network or filesystem access.
 
-Backed by 880+ tests covering validators, the router, codecs, and the public result types.
+The test suite has 881 tests, including valid and invalid reference addresses for every documented format.
 
 ## Installation
 
@@ -29,13 +31,7 @@ Backed by 880+ tests covering validators, the router, codecs, and the public res
 npm install cryptovalid
 ```
 
-Works with npm, pnpm, yarn, and bun. ESM and CommonJS builds include TypeScript declarations.
-
-## Requirements
-
-- Node.js 22.12 or newer.
-- Modern browsers, Web Workers, and edge runtimes via the ESM build.
-- TypeScript `moduleResolution` set to `node16`, `nodenext`, or `bundler` (with a compatible `module` setting) when importing subpaths. The legacy `node10` resolver cannot see subpath types.
+Requires Node.js 22.12+; browsers, workers, and edge runtimes use the ESM build. When importing a chain path such as `cryptovalid/btc`, set TypeScript `moduleResolution` to `node16`, `nodenext`, or `bundler` — the legacy `node10` resolver cannot see those types.
 
 ## Quick start
 
@@ -81,17 +77,13 @@ Every chain validator returns `ValidationResult<T>`, a discriminated union:
 | `message` | — | explanation | Human-readable; may change between releases |
 | `original` | trimmed input | trimmed input | `''` for non-string input |
 
-Prevalidation runs before any chain-specific logic:
+Before any format checks, every validator rejects non-strings (`NULL_OR_UNDEFINED`), blank input (`EMPTY`), input over 256 characters (`TOO_LONG`), and anything outside printable ASCII 32–126 (`INVALID_CHARACTERS`).
 
-- A non-string input returns `NULL_OR_UNDEFINED`; a blank string returns `EMPTY`.
-- Inputs longer than 256 characters return `TOO_LONG`.
-- Inputs outside printable ASCII (codes 32–126) return `INVALID_CHARACTERS`.
-
-On success, `address` is the validator's canonical form where one exists — lowercase for Bitcoin/Litecoin Bech32 and `0x` plus lowercase hex for EVM — otherwise it equals `original`. Per-chain entries export specialized aliases such as `BTCValidationResult` and `ETHValidationResult`; batch results add `index` and an optional `id`. The router uses its own `AnyValidationResult`, which adds a `chains` array on success and keeps the same `isValid` and `original` fields, plus the same failure `code` and `message`.
+On success, `address` is the validator's canonical form where one exists — lowercase for Bitcoin and Litecoin SegWit and `0x` plus lowercase hex for EVM — otherwise it equals `original`. Each chain path exports its own result alias, such as `BTCValidationResult`; batch results add `index` and an optional `id`. The router returns `AnyValidationResult`, which adds `chains` and keeps the same `isValid` and `original` fields, plus the same failure `code` and `message`.
 
 ## Supported chains
 
-Every chain validator has a batch variant named `<validator>Batch` (`validateBTCBatch`, `validateETHBatch`, and so on). Network scope is noted below where a validator enforces one.
+Every chain has its own validator, a batch version, and a reference page. The table summarizes formats, network scope, and checksum coverage; follow a chain's link for checks, canonical form, examples, and limitations.
 
 <!-- docs:chains:start -->
 | Chain | Validators | Formats | Network | Checksum |
@@ -108,19 +100,7 @@ Every chain validator has a batch variant named `<validator>Batch` (`validateBTC
 | [TON](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/ton.md) | `validateTON` | Raw, User-friendly bounceable, User-friendly non-bounceable, Testnet bounceable, Testnet non-bounceable | Varies by format | Varies by format |
 <!-- docs:chains:end -->
 
-Successful results use these `type` values: `P2PKH`, `P2SH`, `Bech32`, or `Bech32m` for Bitcoin and Litecoin; `Ethereum`, `BNB`, or `Polygon` for EVM chains; `Solana`; `TRON`; `Classic` or `X-Address-Mainnet` for XRP; `Standard` or `Muxed` for Stellar; and `Raw` or a `UserFriendly-*` value (mainnet or testnet, bounceable or non-bounceable) for TON.
-
-> [!IMPORTANT]
-> Bitcoin and Litecoin accept mainnet addresses only. Bitcoin testnet/signet/regtest (`tb1…`, `bcrt1…`) and Litecoin testnet addresses fail with `UNSUPPORTED_TYPE`. TON accepts both mainnet and testnet user-friendly addresses; XRP X-addresses are mainnet-only.
-
-> [!NOTE]
-> Ethereum, BNB, and Polygon share one address format. Their validators verify the EVM shape and, for mixed-case input, the EIP-55 checksum, but cannot determine the network, so a valid EVM address is valid on all three.
-
-> [!NOTE]
-> EIP-55 is enforced only for mixed-case EVM input. All-lowercase and all-uppercase addresses are accepted and normalized to lowercase; they carry no checksum protection.
-
-> [!NOTE]
-> A `3…` P2SH address can be valid on both Bitcoin and Litecoin because the chains share the P2SH version byte.
+Formats, network scope, and checksum rules vary by chain. Each page documents them, and the [security model](https://github.com/fantasy42/cryptovalid/blob/master/docs/security-model.md) states what validation does and does not prove.
 
 ### Token aliases
 
@@ -133,11 +113,11 @@ Successful results use these `type` values: `P2PKH`, `P2SH`, `Bech32`, or `Bech3
 | `validateTRC20`, `validateUSDTTRC20` | TRON | `TRON` |
 <!-- docs:aliases:end -->
 
-Each alias has a `<name>Batch` counterpart. Aliases validate the underlying chain address, not a specific token contract.
+Each alias has a `<name>Batch` version and validates the underlying chain address, not a specific token contract.
 
 ## Batch validation
 
-Every single validator has a batch counterpart. Items can be plain strings or `{address, id}` objects:
+Every validator has a batch version. Items can be plain strings or `{address, id}` objects:
 
 ```ts
 import {validateETHBatch} from 'cryptovalid/eth';
@@ -157,20 +137,18 @@ for (const result of results) {
 }
 ```
 
-In this example the first item is valid, the second fails with `INVALID_CHECKSUM`, and the third fails with `INVALID_LENGTH` while keeping `id: 'payout-3'`.
+The first item is valid, the second fails with `INVALID_CHECKSUM`, and the third fails with `INVALID_LENGTH` while keeping `id: 'payout-3'`.
 
 - `BatchItem` is `string | {address: string; id?: string | number}`.
-- Each result adds `index` (its position in the input) and `id` when one was supplied.
-- Malformed items — `null`, or an object without a string `address` — are treated as empty strings and fail with `EMPTY`.
-- A non-array argument throws `TypeError`; malformed items do not throw.
-- `original` is always the trimmed input.
+- Each result adds `index` and, when supplied, `id`.
+- Malformed items — `null` or an object without a string `address` — fail with `EMPTY`. A non-array argument throws `TypeError`; malformed items never throw.
 
 > [!NOTE]
 > Batch processing is synchronous and visits every item. Chunk very large batches in latency-sensitive server code.
 
 ## Universal validation
 
-`validateAny` evaluates every matching chain validator and reports all chains that accept the address. It lives on its own entry point and is not re-exported from the root, so single-chain imports do not pull in all ten validators.
+`validateAny` checks every format that could match and reports all chains that accept the address. It lives on its own import path, `cryptovalid/any`, so single-chain imports do not pull in every validator.
 
 ```ts
 import {validateAny} from 'cryptovalid/any';
@@ -186,10 +164,10 @@ if (result.isValid) {
 }
 ```
 
-- **Every match is evaluated.** The router does not short-circuit; `chains` lists every accepting chain in deterministic route order.
-- **Overlaps are expected.** EVM addresses match Ethereum, BNB, and Polygon; a `3…` P2SH address matches both Bitcoin and Litecoin.
-- **Failures.** If no route matches, `code` is `UNSUPPORTED_TYPE`. If routes match but every validator fails, `code` is the first failure in route order, such as `INVALID_CHECKSUM`.
-- **Batch.** `validateAnyBatch` follows the same `{address, id}`, `index`, and trimmed `original` contract as every other batch helper.
+- **Every match is checked.** The router does not stop at the first success; `chains` lists every accepting chain in a stable order.
+- **Overlaps are expected.** A valid address can match several chains, so treat `chains` as the full answer.
+- **Failures.** If no supported format matches, `code` is `UNSUPPORTED_TYPE`; if formats match but every validator fails, `code` is the first failure among them.
+- **Batch.** `validateAnyBatch` works the same way as every other batch helper.
 
 > [!TIP]
 > If you already know the chain, use its validator: it is more direct and smaller than the router, and it returns the chain-specific result type.
@@ -216,7 +194,7 @@ Every failure has a stable, machine-readable `code` and a human-readable `messag
 | `INTERNAL_ERROR` | An unexpected internal error interrupted validation. |
 <!-- docs:errors:end -->
 
-Import the codes from the dedicated subpath to keep chain-only consumers from pulling in the root entry:
+Import the codes from `cryptovalid/constants` when you want the smallest import:
 
 ```ts
 import {validateETH} from 'cryptovalid/eth';
@@ -238,9 +216,9 @@ if (!result.isValid) {
 }
 ```
 
-The same constants are re-exported from `cryptovalid`, along with the `ValidationErrorCode` union type.
+`ValidationErrorCodes` and the `ValidationErrorCode` type are also exported from `cryptovalid`.
 
-## API and entry points
+## API and imports
 
 | Import | Exports |
 | --- | --- |
@@ -250,75 +228,43 @@ The same constants are re-exported from `cryptovalid`, along with the `Validatio
 | `cryptovalid/any` | `validateAny`, `validateAnyBatch`, `AnyValidationResult`, `AnyBatchValidationResult`, `SupportedChain` |
 | `cryptovalid/constants` | `ValidationErrorCodes`, `ValidationErrorCode` |
 
-Each chain entry exports its address-type and result-type aliases; for example, `BitcoinAddressType` and `BTCValidationResult` come from `cryptovalid/btc`. `SupportedChain` names the ten chain labels the router can return; the `chains` field itself is typed as `string[]` for source compatibility.
+Each chain path exports its address and result types — for example, `BitcoinAddressType` and `BTCValidationResult` from `cryptovalid/btc`. `SupportedChain` lists the chain names the router can return; `chains` is typed as `string[]`.
 
-### Module formats
+`ValidationResult<T>` is the single-item union, `BatchValidationResult<T>` adds `index` and optional `id`, and `BatchItem` is the batch input union. The main `cryptovalid` import also exports `ValidationSuccess<T>`, `ValidationFailure`, and `BatchResult<R>`.
 
-ESM is recommended for browsers, workers, edge runtimes, and modern Node:
+### ESM and CommonJS
 
-```ts
-import {validateBTC} from 'cryptovalid/btc';
-```
-
-CommonJS works on Node.js 22.12+:
-
-```js
-const {validateBTC} = require('cryptovalid/btc');
-```
-
-The package is marked side-effect-free, so bundlers can drop unused validators even when you import from the root entry.
-
-### Result types
-
-Narrow on `isValid` to make the success and failure branches type-safe:
-
-```ts
-import type {BTCValidationResult} from 'cryptovalid/btc';
-
-function describe(result: BTCValidationResult): string {
-  return result.isValid
-    ? `${result.type}: ${result.address}`
-    : `${result.code}: ${result.message}`;
-}
-```
-
-`ValidationResult<T>` is the single-item union and `BatchValidationResult<T>` adds `index` and optional `id`. `BatchItem` is the batch input union. The root entry also exports `ValidationSuccess<T>`, `ValidationFailure`, and `BatchResult<R>` if you build your own result helpers.
-
-## Bundle size and performance
-
-Per-entry gzip sizes measured with esbuild 0.27.0 (`--bundle --minify --format=esm --platform=neutral`, gzip level 9, dependencies included):
-
-| Entry | Gzipped |
-| --- | --- |
-| Single-chain entry | ~1.6–6.1 kB |
-| `cryptovalid/constants` | ~0.24 kB |
-| `cryptovalid/any` | ~11.2 kB |
-| `cryptovalid` (root) | ~10.9 kB |
-
-Exact sizes depend on your bundler. Import a chain subpath when size matters; import the router only when you need it.
-
-Validation is synchronous and offline: no network, filesystem, or async work. Batch helpers validate each item once, so cost scales linearly with input size. Because the work is CPU-bound, chunk very large batches in latency-sensitive server code.
+ESM (`import`) is recommended for browsers, workers, edge runtimes, and modern Node; CommonJS (`require`) works on Node.js 22.12+. The package is side-effect-free, so bundlers drop unused validators even when you import from `cryptovalid`.
 
 ## Documentation
 
-The generated reference documents every validator, format, checksum, network scope, and limitation:
+The reference documents every chain, token alias, the router, and the error codes, with formats, checks, network scope, canonical form, limitations, and examples; start at the [reference index](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/index.md). The [security model](https://github.com/fantasy42/cryptovalid/blob/master/docs/security-model.md) states what validation does not prove, the [versioning policy](https://github.com/fantasy42/cryptovalid/blob/master/docs/versioning.md) records compatibility rules, and the [documentation map](https://github.com/fantasy42/cryptovalid/blob/master/docs/README.md) lists every guide.
 
-- [Reference index](https://github.com/fantasy42/cryptovalid/blob/master/docs/reference/index.md)
-- [Security model](https://github.com/fantasy42/cryptovalid/blob/master/docs/security-model.md) — what validation does and does not prove.
-- [Versioning and documentation policy](https://github.com/fantasy42/cryptovalid/blob/master/docs/versioning.md)
-- [Documentation map](https://github.com/fantasy42/cryptovalid/blob/master/docs/README.md)
+For the version you installed, replace `master` with the matching `v<version>` tag in these URLs.
 
-For the version you installed, replace `master` with the matching `v<version>` tag in these URLs, for example `https://github.com/fantasy42/cryptovalid/blob/vX.Y.Z/docs/reference/btc.md`.
+## Bundle size and performance
+
+Per-import gzip sizes measured with esbuild 0.27.0 (`--bundle --minify --format=esm --platform=neutral`, gzip level 9, dependencies included):
+
+| Import | Gzipped |
+| --- | --- |
+| Single chain (e.g. `cryptovalid/btc`) | ~1.6–6.1 kB |
+| `cryptovalid/constants` | ~0.24 kB |
+| `cryptovalid/any` | ~11.2 kB |
+| `cryptovalid` | ~10.9 kB |
+
+Exact sizes depend on your bundler. Import a chain path such as `cryptovalid/btc` when size matters; import the router only when you need it.
+
+Validation is synchronous and offline: no network, filesystem, or async work. Batch helpers validate each item once, so cost scales linearly; chunk very large batches in latency-sensitive server code.
 
 ## Security
 
 > [!WARNING]
 > Format and checksum validation is not ownership verification. A valid address can still be the wrong recipient or an address-poisoning lookalike.
 
-- This library is offline. It does not check whether an address exists, has on-chain activity, or belongs to a specific person or contract.
-- Solana has no address checksum. A typo that still decodes to 32 bytes will pass validation.
-- EIP-55 is enforced only for mixed-case EVM input; all-lowercase and all-uppercase forms skip the checksum.
+- The library is offline: it does not verify ownership, on-chain existence or activity, or that an address belongs to a specific person or contract.
+- Checksum coverage depends on the chain; each reference page documents its own.
 - For high-value transfers, verify the full address through a second channel and compare more than the first and last characters.
 - The library does not handle private keys or seed phrases.
 
-If you discover a security vulnerability, follow the [Security Policy](.github/SECURITY.md) instead of opening a public issue.
+The [security model](https://github.com/fantasy42/cryptovalid/blob/master/docs/security-model.md) explains these limits in detail. If you discover a vulnerability, follow the [Security Policy](https://github.com/fantasy42/cryptovalid/blob/master/.github/SECURITY.md) instead of opening a public issue.
