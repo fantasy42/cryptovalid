@@ -55,8 +55,7 @@ Native SegWit version 0 address with a 20- or 32-byte witness program.
 - Checksum: verified
 - Network: Mainnet only
 - Canonical form: lowercase
-- Checks: `ltc` HRP; Bech32 checksum; witness version 0; 20- or 32-byte witness program; mixed case rejected
-- Limitations: The BIP173 90-character limit is not enforced; the shared 256-character input cap is the only address-length limit.
+- Checks: `ltc` HRP; Bech32 checksum; witness version 0; 20- or 32-byte witness program; maximum 90 characters; mixed case rejected
 - Valid: `ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9w` -> `Bech32`
 - Invalid: `ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9x` -> `INVALID_CHECKSUM`
 
@@ -69,8 +68,7 @@ Native SegWit version 1-16 address.
 - Checksum: verified
 - Network: Mainnet only
 - Canonical form: lowercase
-- Checks: `ltc` HRP; Bech32m checksum; witness version 1-16; mixed case rejected
-- Limitations: The BIP350 90-character limit and the 2-40 byte witness program range are not enforced; the shared 256-character input cap is the only address-length limit.
+- Checks: `ltc` HRP; Bech32m checksum; witness version 1-16; 2-40 byte witness program; maximum 90 characters; mixed case rejected
 - Valid: `ltc1px9hnhzeryfrdq8srwtxj40phw8scg29euc726hg28xy96frk089q3d3t5f` -> `Bech32m`
 - Invalid: `ltc1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqhc79vu` -> `INVALID_ENCODING`
 

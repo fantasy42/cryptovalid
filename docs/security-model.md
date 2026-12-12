@@ -49,7 +49,7 @@ A checksum is an encoding integrity check. It catches many accidental typos, but
 | Entry | Checksum | Caveat |
 | --- | --- | --- |
 | Bitcoin | Base58Check; Bech32/Bech32m | Verified for every documented format. |
-| Litecoin | Base58Check; Bech32/Bech32m | Verified, but the 90-character cap is not enforced (only the shared 256-character input cap applies) and the Bech32m v1+ witness-program length is not range-checked. |
+| Litecoin | Base58Check; Bech32/Bech32m | Verified for every documented format. |
 | Ethereum, BNB Smart Chain, Polygon | EIP-55, conditional | Verified only when the 40 hex characters mix upper and lower case. All-lowercase and all-uppercase input is accepted without checksum verification. |
 | Solana | None | No checksum and no on-curve check. |
 | TRON | Base58Check | Verified. |

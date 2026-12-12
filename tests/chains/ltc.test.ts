@@ -70,6 +70,31 @@ describe('validateLTC', () => {
       if (result.isValid) expect(result.type).toBe('Bech32m');
     });
 
+    it('validates an unknown witness version 2 (minimum 2-byte program)', () => {
+      // Litecoin Core `key_io_valid.json` vector.
+      const address = 'ltc1zjwls6j8c4u';
+      const result = validateLTC(address);
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.type).toBe('Bech32m');
+        expect(result.address).toBe(address);
+        expect(result.original).toBe(address);
+      }
+    });
+
+    it('validates v1 with the maximum 40-byte program', () => {
+      // Generated: zero-filled program, valid Bech32m checksum.
+      const address =
+        'ltc1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqm29ccd';
+      const result = validateLTC(address);
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.type).toBe('Bech32m');
+        expect(result.address).toBe(address);
+        expect(result.original).toBe(address);
+      }
+    });
+
     it('validates the witness version 16 boundary (Bech32m)', () => {
       const address = 'ltc1sqqqqfscyl9';
       const result = validateLTC(address);
@@ -232,6 +257,59 @@ describe('validateLTC', () => {
         ValidationErrorCodes.INVALID_LENGTH,
         '20 or 32 bytes'
       );
+    });
+
+    // Generated zero-filled v1 programs unless noted. Each has a valid Bech32m
+    // checksum, so the program-length rule (or the 90-character cap) rejects it.
+    it.each([
+      {
+        label: 'v1 0-byte program',
+        address: 'ltc1pr6sy2c',
+        message: '2-40 bytes',
+      },
+      {
+        label: 'v1 1-byte program',
+        address: 'ltc1pqqyj3z7m',
+        message: '2-40 bytes',
+      },
+      {
+        label: 'v1 41-byte program',
+        address:
+          'ltc1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqpyw742',
+        message: '2-40 bytes',
+      },
+      {
+        label: 'official v15 41-byte program',
+        address:
+          'ltc10utujc7h82n098qam35qv4sm4kztue0lh04er7zf6lslcwfmhc92kym83guu06nrvl56g2ekm',
+        message: '2-40 bytes',
+      },
+      {
+        label: 'second official v15 41-byte program',
+        address:
+          'ltc10wqhm0mq4dq3gcckz0vpa00k62awh67cdwymfu6jc2jttg8n8sdwjdy6hst25zf37fcneh0fh',
+        message: '2-40 bytes',
+      },
+      {
+        label: 'v1 49-byte program at exactly 90 characters',
+        address:
+          'ltc1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqn4ykey',
+        message: '2-40 bytes',
+      },
+      {
+        label: 'v1 50-byte program at 91 characters',
+        address:
+          'ltc1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq8f475',
+        message: '90 characters',
+      },
+      {
+        label: 'v1 60-byte program at 107 characters',
+        address:
+          'ltc1pqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqe7sp3s',
+        message: '90 characters',
+      },
+    ])('fails on v1+ witness program length: $label', ({address, message}) => {
+      expectInvalid(address, ValidationErrorCodes.INVALID_LENGTH, message);
     });
 
     // Generated unless noted: each vector decodes cleanly and reaches one

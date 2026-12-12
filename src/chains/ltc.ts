@@ -16,6 +16,13 @@ import {createBatchValidator} from '../utils/createBatchValidator';
 import {createValidator} from '../utils/createValidator';
 import {ValidationErrorCodes} from '../constants';
 
+/** BIP173/BIP350 limit for the whole Bech32/Bech32m string. */
+const BECH32_MAX_LENGTH = 90;
+
+/** BIP141/BIP350 witness program size limits for versions 1-16. */
+const WITNESS_PROGRAM_MIN_LENGTH = 2;
+const WITNESS_PROGRAM_MAX_LENGTH = 40;
+
 /**
  * Supported Litecoin address categories.
  */
@@ -82,16 +89,23 @@ function validateLtcBech32(
     });
   }
 
+  if (lower.length > BECH32_MAX_LENGTH) {
+    return failure({
+      code: ValidationErrorCodes.INVALID_LENGTH,
+      message: `Bech32/Bech32m address exceeds ${BECH32_MAX_LENGTH} characters`,
+    });
+  }
+
   let decoded;
   let isBech32m = false;
 
   // Try Bech32 (v0), fall back to Bech32m (v1+)
-  const bech32Result = bech32.decodeDetailed(lower, 1023);
+  const bech32Result = bech32.decodeDetailed(lower, BECH32_MAX_LENGTH);
 
   if (bech32Result.isValid) {
     decoded = bech32Result;
   } else {
-    const bech32mResult = bech32m.decodeDetailed(lower, 1023);
+    const bech32mResult = bech32m.decodeDetailed(lower, BECH32_MAX_LENGTH);
 
     if (!bech32mResult.isValid) {
       // Report why decoding failed instead of collapsing every reason into a
@@ -152,15 +166,22 @@ function validateLtcBech32(
     });
   }
 
-  if (
-    witnessVersion === 0 &&
-    programBytes.length !== 20 &&
-    programBytes.length !== 32
+  // BIP141/BIP350: witness programs are 2-40 bytes; v0 is 20 or 32 bytes.
+  if (witnessVersion === 0) {
+    if (programBytes.length !== 20 && programBytes.length !== 32) {
+      return failure({
+        code: ValidationErrorCodes.INVALID_LENGTH,
+        message:
+          'Invalid witness program length for version 0 (must be 20 or 32 bytes)',
+      });
+    }
+  } else if (
+    programBytes.length < WITNESS_PROGRAM_MIN_LENGTH ||
+    programBytes.length > WITNESS_PROGRAM_MAX_LENGTH
   ) {
     return failure({
       code: ValidationErrorCodes.INVALID_LENGTH,
-      message:
-        'Invalid witness program length for version 0 (must be 20 or 32 bytes)',
+      message: `Invalid witness program length for version 1+ (must be ${WITNESS_PROGRAM_MIN_LENGTH}-${WITNESS_PROGRAM_MAX_LENGTH} bytes)`,
     });
   }
 

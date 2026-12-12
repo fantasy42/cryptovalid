@@ -77,14 +77,12 @@ export const ltc = defineChainDoc<LitecoinAddressType>({
         'Bech32 checksum',
         'witness version 0',
         '20- or 32-byte witness program',
+        'maximum 90 characters',
         'mixed case rejected',
       ],
       checksum: 'verified',
       network: {scope: 'mainnet-only'},
       canonicalization: 'lowercase',
-      limitations: [
-        'The BIP173 90-character limit is not enforced; the shared 256-character input cap is the only address-length limit.',
-      ],
       examples: {
         valid: ['ltc1qv43gel3n5hktls3tl0rpz3qrt98t0pavgaec9w'],
         invalid: [
@@ -107,14 +105,13 @@ export const ltc = defineChainDoc<LitecoinAddressType>({
         '`ltc` HRP',
         'Bech32m checksum',
         'witness version 1-16',
+        '2-40 byte witness program',
+        'maximum 90 characters',
         'mixed case rejected',
       ],
       checksum: 'verified',
       network: {scope: 'mainnet-only'},
       canonicalization: 'lowercase',
-      limitations: [
-        'The BIP350 90-character limit and the 2-40 byte witness program range are not enforced; the shared 256-character input cap is the only address-length limit.',
-      ],
       examples: {
         valid: [
           'ltc1px9hnhzeryfrdq8srwtxj40phw8scg29euc726hg28xy96frk089q3d3t5f',
