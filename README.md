@@ -18,10 +18,10 @@
 - **Checksums where the format defines one.** Base58Check, Bech32/Bech32m, and CRC16 are verified, and EIP-55 is verified for mixed-case EVM input. This catches typos that a shape-only regex would miss.
 - **Ten chains, one contract.** Bitcoin, Ethereum, BNB, Polygon, Solana, TRON, Litecoin, XRP, Stellar, and TON all return the same `isValid` result and stable error codes.
 - **Batch built in.** Validate arrays of strings or `{address, id}` objects; every result keeps its index, optional id, and trimmed input.
-- **Typed and small.** Discriminated unions, per-chain entry points, ESM + CommonJS + declarations, and a single direct runtime dependency.
+- **Typed and small.** Discriminated unions, per-chain entry points, ESM + CommonJS + declarations, and one direct runtime dependency (`@noble/hashes`).
 - **Runs anywhere.** Node.js 22.12+, browsers, workers, and edge runtimes. Synchronous, with no network or filesystem access.
 
-Backed by a test suite of 700+ tests covering validators, the router, codecs, and the public result types.
+Backed by 880+ tests covering validators, the router, codecs, and the public result types.
 
 ## Installation
 

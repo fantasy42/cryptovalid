@@ -62,7 +62,7 @@ The `Zizmor` workflow lints the CI/CD definitions with [zizmor](https://docs.ziz
 uvx zizmor --persona=pedantic .    # or: pipx run zizmor --persona=pedantic .
 ```
 
-The rules it enforces are summarized in invariant 11 of [AGENTS.md](../AGENTS.md).
+The rules it enforces are summarized under **Invariants** in [AGENTS.md](../AGENTS.md).
 
 ### Build and Package Checks
 
@@ -96,8 +96,7 @@ Before opening a PR:
 - Run `vp check` and `vp test`.
 - Run `vp run build` if you changed source, the entry manifest, or generated exports.
 - Add or update tests for every new or changed validator.
-- If you changed a validator, format, alias, route, error code, or any documented fact, follow the [authoring guide](../docs/authoring.md). Update the catalog, run `vp run docs:gen`, and commit the catalog with the regenerated `docs/reference` pages and README tables.
-- Run `vp run docs:check`; do not hand-edit generated files or `package.json` exports.
+- For any documented change, follow the [authoring guide](../docs/authoring.md) and run `vp run docs:check` before opening the PR. Do not hand-edit generated files or `package.json` exports.
 - Update `README.md` prose if the public API changed. The supported-chains, token-alias, and error-code tables are generated.
 
 Then:
