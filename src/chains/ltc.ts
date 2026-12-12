@@ -24,8 +24,8 @@ export type LTCValidationResult = ValidationResult<LitecoinAddressType>;
 /**
  * Validates a Litecoin mainnet address.
  *
- * Supports legacy Base58 (P2PKH `L...`, P2SH `M...` or `3...`) and native SegWit/Taproot
- * (Bech32 `ltc1...`, Bech32m `ltc1p...`).
+ * Supports legacy Base58 (P2PKH `L...`, P2SH `M...` or `3...`) and native SegWit
+ * (Bech32 v0 `ltc1q...`, Bech32m v1-16).
  *
  * @param address - The Litecoin address to validate.
  * @returns A `ValidationResult` indicating whether the address is valid and, if valid, its detected type.

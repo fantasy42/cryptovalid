@@ -147,6 +147,14 @@ export const ltc = defineChainDoc<LitecoinAddressType>({
   references: [
     {title: 'Litecoin', url: 'https://litecoin.org/'},
     {
+      title: 'Litecoin Core chain parameters',
+      url: 'https://github.com/litecoin-project/litecoin/blob/master/src/chainparams.cpp',
+    },
+    {
+      title: 'Litecoin Core key I/O',
+      url: 'https://github.com/litecoin-project/litecoin/blob/master/src/key_io.cpp',
+    },
+    {
       title: 'BIP173',
       url: 'https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki',
     },

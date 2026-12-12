@@ -98,6 +98,8 @@ Native SegWit version 1-16 address.
 ## References
 
 - [Litecoin](https://litecoin.org/)
+- [Litecoin Core chain parameters](https://github.com/litecoin-project/litecoin/blob/master/src/chainparams.cpp)
+- [Litecoin Core key I/O](https://github.com/litecoin-project/litecoin/blob/master/src/key_io.cpp)
 - [BIP173](https://github.com/bitcoin/bips/blob/master/bip-0173.mediawiki)
 - [BIP350](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki)
 
