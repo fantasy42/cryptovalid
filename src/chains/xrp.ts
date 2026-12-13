@@ -21,7 +21,9 @@ export type XRPValidationResult = ValidationResult<XRPAddressType>;
 // 20-byte AccountID, 1-byte flag, then an 8-byte little-endian tag.
 const X_ADDRESS_FLAG_OFFSET = 20;
 const X_ADDRESS_TAG_OFFSET = 21;
+const X_ADDRESS_TAG_LENGTH = 8;
 const X_ADDRESS_TAG_32_LENGTH = 4;
+const X_ADDRESS_PAYLOAD_LENGTH = X_ADDRESS_TAG_OFFSET + X_ADDRESS_TAG_LENGTH;
 const X_ADDRESS_FLAG_NO_TAG = 0x00;
 const X_ADDRESS_FLAG_TAG_32 = 0x01;
 
@@ -91,7 +93,12 @@ export const validateXRP = createValidator<XRPAddressType>(
         });
       }
 
-      if (res.payload.length !== 29) {
+      // Defense-in-depth: under the mainnet version bytes only a 35-byte
+      // decoded buffer (a 47-character string) can begin with `X`, so any
+      // string that gets here already has a 29-byte payload. The guard keeps
+      // the fixed flag and tag offsets below in bounds if the version length
+      // or codec changes.
+      if (res.payload.length !== X_ADDRESS_PAYLOAD_LENGTH) {
         return failure({
           code: ValidationErrorCodes.INVALID_LENGTH,
           message: 'Invalid X-Address payload structure',

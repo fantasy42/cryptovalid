@@ -43,11 +43,22 @@ describe('validateXRP', () => {
       }
     });
 
-    it('fails on incorrect payload length (Classic)', () => {
+    it('fails on Classic string length below the minimum', () => {
       const result = validateXRP('rHb9CJAWyB4rj91VRWn96Dk');
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
         expect(result.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+        expect(result.message).toBe('Invalid Classic address length');
+      }
+    });
+
+    it('fails on Classic payload length (19-byte AccountID)', () => {
+      // 33 characters with a valid checksum over version 0x00 and 19 payload bytes.
+      const result = validateXRP('rhkzEf8RvhEjJ6ykbYxmZg9312qiJxu6p');
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+        expect(result.message).toBe('Invalid Classic address payload');
       }
     });
   });
@@ -63,7 +74,7 @@ describe('validateXRP', () => {
       }
     });
 
-    it('fails on X-Address version mismatch (tampering)', () => {
+    it('rejects the testnet X-Address prefix', () => {
       const testnetAddr = 'T7jkn8zYC2NhPdcbVxkiEXZGy56YiEE4P7uXRgpy5j4Q6S1';
       const result = validateXRP(testnetAddr);
       expect(result.isValid).toBe(false);
@@ -73,11 +84,43 @@ describe('validateXRP', () => {
       }
     });
 
-    it('fails on malformed X-Address length', () => {
+    it('fails on X-Address version mismatch', () => {
+      // The official no-tag vector with the second version byte set to 0x45
+      // and the checksum recomputed.
+      const result = validateXRP(
+        'XWefhSGM3bMt39McvTCeFnQWzLj5KNSFvsn2KDQ36ZgDutv'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_VERSION);
+        expect(result.message).toContain('Version mismatch');
+      }
+    });
+
+    it('fails on a truncated X-Address (checksum mismatch)', () => {
       const result = validateXRP('XVLhHMPHU98es4dbozjVtdWzVrDjtV18pX8yuPT7');
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
         expect(result.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
+        expect(result.message).toContain('Checksum mismatch');
+      }
+    });
+
+    it('fails on X-Address length below the minimum', () => {
+      const result = validateXRP('X' + 'p'.repeat(27));
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+        expect(result.message).toBe('Invalid X-Address string length');
+      }
+    });
+
+    it('fails on X-Address length above the maximum', () => {
+      const result = validateXRP('X' + 'p'.repeat(59));
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+        expect(result.message).toBe('Invalid X-Address string length');
       }
     });
   });

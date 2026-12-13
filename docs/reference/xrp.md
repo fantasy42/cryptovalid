@@ -34,7 +34,7 @@ Classic `r...` address with a 20-byte AccountID.
 
 ### X-Address (mainnet)
 
-Tagged X-Address using the XRP Ledger mainnet prefix.
+Tagged mainnet X-Address with a 20-byte AccountID, 1-byte flag, and 8-byte tag.
 
 - Result type: `X-Address-Mainnet`
 - Encoding: Base58Check

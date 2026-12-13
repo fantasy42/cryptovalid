@@ -44,7 +44,8 @@ export const xrp = defineChainDoc<XRPAddressType>({
       id: 'x-address-mainnet',
       label: 'X-Address (mainnet)',
       resultType: 'X-Address-Mainnet',
-      summary: 'Tagged X-Address using the XRP Ledger mainnet prefix.',
+      summary:
+        'Tagged mainnet X-Address with a 20-byte AccountID, 1-byte flag, and 8-byte tag.',
       encoding: 'Base58Check',
       checks: [
         'prefix `X`',
