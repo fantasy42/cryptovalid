@@ -23,7 +23,7 @@
 - **Typed and small.** Discriminated unions, per-chain imports, ESM + CommonJS with declarations, and one direct runtime dependency (`@noble/hashes`).
 - **Runs anywhere.** Node.js 22.12+, browsers, workers, and edge runtimes. Synchronous, with no network or filesystem access.
 
-The test suite has 881 tests, including valid and invalid reference addresses for every documented format.
+The test suite has over 1,000 tests, including valid and invalid reference addresses for every documented format.
 
 ## Installation
 
@@ -31,7 +31,7 @@ The test suite has 881 tests, including valid and invalid reference addresses fo
 npm install cryptovalid
 ```
 
-Requires Node.js 22.12+; browsers, workers, and edge runtimes use the ESM build. When importing a chain path such as `cryptovalid/btc`, set TypeScript `moduleResolution` to `node16`, `nodenext`, or `bundler` — the legacy `node10` resolver cannot see those types.
+Requires Node.js 22.12+; browsers, workers, and edge runtimes use the ESM build. When importing a chain path such as `cryptovalid/btc`, set TypeScript `moduleResolution` to `node16`, `nodenext`, or `bundler`. The legacy `node10` resolver cannot see those types.
 
 ## Quick start
 
@@ -56,10 +56,11 @@ validateBTC('bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5');
 // {
 //   isValid: false,
 //   code: 'INVALID_CHECKSUM',
-//   message: 'Invalid Bech32/Bech32m checksum or encoding',
 //   original: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t5'
 // }
 ```
+
+The result also carries a human-readable `message` for display; it may change between releases, so branch on `code`.
 
 > [!NOTE]
 > Validators trim surrounding whitespace and return malformed-address failures as values; they do not throw on address strings. Batch helpers throw `TypeError` when the argument is not an array.
@@ -79,7 +80,7 @@ Every chain validator returns `ValidationResult<T>`, a discriminated union:
 
 Before any format checks, every validator rejects non-strings (`NULL_OR_UNDEFINED`), blank input (`EMPTY`), input over 256 characters (`TOO_LONG`), and anything outside printable ASCII 32–126 (`INVALID_CHARACTERS`).
 
-On success, `address` is the validator's canonical form where one exists — lowercase for Bitcoin and Litecoin SegWit and `0x` plus lowercase hex for EVM — otherwise it equals `original`. Each chain path exports its own result alias, such as `BTCValidationResult`; batch results add `index` and an optional `id`. The router returns `AnyValidationResult`, which adds `chains` and keeps the same `isValid` and `original` fields, plus the same failure `code` and `message`.
+On success, `address` is the validator's canonical form where one exists: lowercase for Bitcoin and Litecoin SegWit, and `0x` plus lowercase hex for EVM. Otherwise it equals `original`. Each chain path exports its own result alias, such as `BTCValidationResult`; batch results add `index` and an optional `id`. The router returns `AnyValidationResult`, which adds `chains` and keeps the same `isValid` and `original` fields, plus the same failure `code` and `message`.
 
 ## Supported chains
 
@@ -141,7 +142,7 @@ The first item is valid, the second fails with `INVALID_CHECKSUM`, and the third
 
 - `BatchItem` is `string | {address: string; id?: string | number}`.
 - Each result adds `index` and, when supplied, `id`.
-- Malformed items — `null` or an object without a string `address` — fail with `EMPTY`. A non-array argument throws `TypeError`; malformed items never throw.
+- Malformed items — for example `null` or an object without a string `address` — fail with `EMPTY`. A non-array argument throws `TypeError`; malformed items never throw.
 
 > [!NOTE]
 > Batch processing is synchronous and visits every item. Chunk very large batches in latency-sensitive server code.
@@ -166,7 +167,7 @@ if (result.isValid) {
 
 - **Every match is checked.** The router does not stop at the first success; `chains` lists every accepting chain in a stable order.
 - **Overlaps are expected.** A valid address can match several chains, so treat `chains` as the full answer.
-- **Failures.** If no supported format matches, `code` is `UNSUPPORTED_TYPE`; if formats match but every validator fails, `code` is the first failure among them.
+- **Failures.** If no supported format matches, `code` is `UNSUPPORTED_TYPE`; if formats match but every validator fails, `code` is the first failure from the first matching route.
 - **Batch.** `validateAnyBatch` works the same way as every other batch helper.
 
 > [!TIP]
@@ -244,16 +245,16 @@ For the version you installed, replace `master` with the matching `v<version>` t
 
 ## Bundle size and performance
 
-Per-import gzip sizes measured with esbuild 0.27.0 (`--bundle --minify --format=esm --platform=neutral`, gzip level 9, dependencies included):
+Per-import gzip sizes measured with esbuild 0.27.0 (`--bundle --minify --format=esm --platform=neutral`, gzip level 9, dependencies included), rounded to keep the figures stable:
 
 | Import | Gzipped |
 | --- | --- |
-| Single chain (e.g. `cryptovalid/btc`) | ~1.6–6.0 kB |
-| `cryptovalid/constants` | ~0.24 kB |
-| `cryptovalid/any` | ~11.8 kB |
-| `cryptovalid` | ~11.5 kB |
+| Single chain (e.g. `cryptovalid/btc`) | under 7 kB |
+| `cryptovalid/constants` | under 0.3 kB |
+| `cryptovalid/any` | about 12 kB |
+| `cryptovalid` | about 12 kB |
 
-Exact sizes depend on your bundler. Import a chain path such as `cryptovalid/btc` when size matters; import the router only when you need it.
+Exact sizes depend on your bundler. The root and router entries both include every chain validator, so both are about 12 kB; import a chain path such as `cryptovalid/btc` when size matters, and import the router only when you need its cross-chain result.
 
 Validation is synchronous and offline: no network, filesystem, or async work. Batch helpers validate each item once, so cost scales linearly; chunk very large batches in latency-sensitive server code.
 
