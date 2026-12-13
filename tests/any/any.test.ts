@@ -1,5 +1,6 @@
 import type {Route} from '../../src/any/routes';
 import type {SupportedChain} from '../../src/any/types';
+import type {ValidationErrorCode} from '../../src/constants';
 
 import {describe, it, expect} from 'vite-plus/test';
 
@@ -440,6 +441,74 @@ describe('validateAny', () => {
         expect(res.original).toBe(INVALID_LTC_P2PKH);
       }
     });
+
+    // Each vector reaches a different validator branch, so the table pins the
+    // reachable first-failure identities, not just that some failure occurred.
+    // Messages are asserted because they identify the failing route/step;
+    // `code` is the stable contract. Route order matters: reordering routes 2
+    // and 3 changes the message for the `3...` vector, and narrowing the
+    // Bitcoin predicate off `bc1` changes the mixed-case and witness-encoding
+    // codes.
+    const matchedRouteFailures: Array<{
+      label: string;
+      address: string;
+      code: ValidationErrorCode;
+      message: string;
+    }> = [
+      {
+        label: 'route 2 mixed-case Bitcoin Bech32',
+        address: 'bc1qW508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
+        code: ValidationErrorCodes.MIXED_CASE,
+        message: 'Mixed case is invalid for Bech32',
+      },
+      {
+        label: 'route 2 witness v1+ encoded with Bech32',
+        address:
+          'bc1p0xlxvlhemja6c4dqv22uapctqupfhlxm9h8z3k2e72q4k9hcz7vqh2y7hd',
+        code: ValidationErrorCodes.INVALID_ENCODING,
+        message: 'Version 1+ must use Bech32m encoding',
+      },
+      {
+        label: 'route 7 non-canonical TON workchain',
+        address:
+          '01:2cf55953e92efbeadab7ba725c3f93a0b23f842cbba72d7b8e6f510a70e422e3',
+        code: ValidationErrorCodes.INVALID_FORMAT,
+        message: 'Invalid workchain identifier',
+      },
+      {
+        label: 'route 3 wrong Litecoin Bech32 HRP',
+        address: 'ltc1x1qqyqszqgpqyqszqgpqyqszqgpqyqszqgp8p2l7d',
+        code: ValidationErrorCodes.INVALID_PREFIX,
+        message: 'Invalid human-readable part (HRP) for Litecoin',
+      },
+      {
+        label: 'route 3 Litecoin witness version above 16',
+        address: 'ltc13qqqqd37z6y',
+        code: ValidationErrorCodes.INVALID_VERSION,
+        message: 'Invalid witness version (must be 0-16)',
+      },
+      {
+        // Routes 2, 3, and 8 match; the reported failure must be route 2's.
+        label: 'route 2 unsupported Base58 version beats Litecoin and Solana',
+        address: '3R2e7gNMbRpjEZu5DCiLWBH8siHBC8immQ',
+        code: ValidationErrorCodes.UNSUPPORTED_TYPE,
+        message: 'Unsupported Bitcoin address version',
+      },
+    ];
+
+    it.each(matchedRouteFailures)(
+      'pins the first failure for $label',
+      ({address, code, message}) => {
+        const res = validateAny(address);
+
+        expect(res.isValid).toBe(false);
+        if (!res.isValid) {
+          expect(res.code).toBe(code);
+          expect(res.message).toBe(message);
+          expect(res.original).toBe(address);
+        }
+      }
+    );
   });
 
   describe('cross-chain isolation', () => {
@@ -584,6 +653,72 @@ describe('validateAny', () => {
       expect(res.isValid).toBe(false);
       if (!res.isValid) {
         expect(res.code).toBe(ValidationErrorCodes.INTERNAL_ERROR);
+        expect(res.original).toBe('anything');
+      }
+    });
+
+    const successfulRoute: Route = {
+      predicate: () => true,
+      validators: [
+        {
+          chain: 'Bitcoin',
+          validate: () => ({
+            isValid: true,
+            type: 'Bitcoin',
+            address: 'first-address',
+            original: 'first-address',
+          }),
+        },
+      ],
+    };
+
+    it('discards an earlier success when a later predicate throws', () => {
+      const routes: Route[] = [
+        successfulRoute,
+        {
+          predicate: () => {
+            throw new Error('boom');
+          },
+          validators: [],
+        },
+      ];
+
+      const res = evaluateRoutes('anything', routes);
+
+      expect(res.isValid).toBe(false);
+      expect(Object.hasOwn(res, 'chains')).toBe(false);
+      expect(Object.hasOwn(res, 'address')).toBe(false);
+      if (!res.isValid) {
+        expect(res.code).toBe(ValidationErrorCodes.INTERNAL_ERROR);
+        expect(res.message).toBe('Internal validation error');
+        expect(res.original).toBe('anything');
+      }
+    });
+
+    it('discards an earlier success when a later validator throws', () => {
+      const routes: Route[] = [
+        successfulRoute,
+        {
+          predicate: () => true,
+          validators: [
+            {
+              chain: 'Litecoin',
+              validate: () => {
+                throw new Error('boom');
+              },
+            },
+          ],
+        },
+      ];
+
+      const res = evaluateRoutes('anything', routes);
+
+      expect(res.isValid).toBe(false);
+      expect(Object.hasOwn(res, 'chains')).toBe(false);
+      expect(Object.hasOwn(res, 'address')).toBe(false);
+      if (!res.isValid) {
+        expect(res.code).toBe(ValidationErrorCodes.INTERNAL_ERROR);
+        expect(res.message).toBe('Internal validation error');
         expect(res.original).toBe('anything');
       }
     });

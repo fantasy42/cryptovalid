@@ -179,8 +179,25 @@ describe('renderRouterPage', () => {
       'References',
     ]);
     expect(headings(page, 3)).toEqual(['Valid examples', 'Invalid examples']);
-    expect(page).toContain('| 1 | EVM hex shape | Ethereum, BNB, Polygon |');
-    expect(page).toContain('| 8 | Solana Base58 shape | Solana |');
+
+    // Pin every row so a summary swap or a mid-table insertion is a failure,
+    // not just a length mismatch. Rows pair `ROUTE_SUMMARIES[index]` with
+    // `ROUTES[index]`, so asserting the rendered pairing by index is the only
+    // check that catches a summary drifting to the wrong route.
+    const expectedRows = [
+      '| 1 | EVM hex shape | Ethereum, BNB, Polygon |',
+      '| 2 | Bitcoin Base58 or Bech32 prefix | Bitcoin |',
+      '| 3 | Litecoin Base58 or Bech32 prefix | Litecoin |',
+      '| 4 | TRON T-address | TRON |',
+      '| 5 | XRP Classic or X-Address | XRP |',
+      '| 6 | Stellar G/M account | Stellar |',
+      '| 7 | TON raw or user-friendly | TON |',
+      '| 8 | Solana Base58 shape | Solana |',
+    ];
+
+    for (const row of expectedRows) {
+      expect(page).toContain(row);
+    }
     expect(page).toContain(
       '- `0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045` -> `Ethereum`, `BNB`, `Polygon`'
     );

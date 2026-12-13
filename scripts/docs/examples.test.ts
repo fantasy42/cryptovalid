@@ -12,6 +12,7 @@ import {describe, expect, it} from 'vite-plus/test';
 import {ENTRY_DOCS} from '../../docs/catalog/index.ts';
 import {router} from '../../docs/catalog/router.ts';
 import {validateAny} from '../../src/any/index.ts';
+import {ROUTES} from '../../src/any/routes.ts';
 import {ENTRIES} from '../entries.ts';
 
 type Validator = (address: string) => ValidationResult<string>;
@@ -142,6 +143,10 @@ const routerInvalidCases = router.examples.invalid.map((example) => ({
   label: `${example.address} -> ${example.code}`,
 }));
 
+const chainDocs = ENTRY_DOCS.filter(
+  (entry): entry is ChainDoc => entry.kind === 'chain'
+);
+
 describe('catalog examples', () => {
   it.each(formatCases)('$label', async ({entry, format, validatorName}) => {
     const module = await loadEntryModule(entry.id);
@@ -241,6 +246,77 @@ describe('router examples', () => {
 
     if (!result.isValid) {
       expect(result.code, description).toBe(code);
+    }
+  });
+});
+
+describe('router predicate coverage', () => {
+  // Guards the router's core invariant: a route predicate must never reject an
+  // address its validator accepts. The corpus is the chain catalog itself, so
+  // adding a catalog example without widening `src/utils/addressFormats.ts`
+  // fails here instead of shipping a silent router false negative.
+  it.each(chainDocs)('$chain chain examples are routed', (doc) => {
+    const route = ROUTES.find((candidate) =>
+      candidate.validators.some(({chain}) => chain === doc.chain)
+    );
+
+    expect(
+      route,
+      `Router has no route for chain "${doc.chain}" (${doc.id}).`
+    ).toBeDefined();
+
+    if (!route) {
+      return;
+    }
+
+    const validator = route.validators.find(({chain}) => chain === doc.chain);
+
+    expect(
+      validator,
+      `Route for "${doc.chain}" must include a ${doc.chain} validator.`
+    ).toBeDefined();
+
+    if (!validator) {
+      return;
+    }
+
+    for (const format of doc.formats) {
+      for (const address of format.examples.valid) {
+        const description = `"${doc.chain}" (${doc.id}) format "${format.id}" example "${address}"`;
+        const expected = validator.validate(address);
+
+        expect(
+          expected.isValid,
+          `${description} must be accepted by its chain validator.`
+        ).toBe(true);
+
+        if (!expected.isValid) {
+          continue;
+        }
+
+        expect(
+          route.predicate(address),
+          `${description} must match its route predicate; update src/utils/addressFormats.ts.`
+        ).toBe(true);
+
+        const result = validateAny(address);
+
+        expect(
+          result.isValid,
+          `${description} must be accepted by validateAny.`
+        ).toBe(true);
+
+        if (result.isValid) {
+          expect(
+            result.chains,
+            `${description} must report "${doc.chain}".`
+          ).toContain(doc.chain);
+          expect(
+            result.address,
+            `${description} must expose the chain validator's canonical address "${expected.address}".`
+          ).toBe(expected.address);
+        }
+      }
     }
   });
 });
