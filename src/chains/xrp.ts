@@ -17,6 +17,14 @@ export type XRPAddressType = 'Classic' | 'X-Address-Mainnet';
  */
 export type XRPValidationResult = ValidationResult<XRPAddressType>;
 
+// X-Address payload layout after the two version bytes (XLS-0005 §3.4):
+// 20-byte AccountID, 1-byte flag, then an 8-byte little-endian tag.
+const X_ADDRESS_FLAG_OFFSET = 20;
+const X_ADDRESS_TAG_OFFSET = 21;
+const X_ADDRESS_TAG_32_LENGTH = 4;
+const X_ADDRESS_FLAG_NO_TAG = 0x00;
+const X_ADDRESS_FLAG_TAG_32 = 0x01;
+
 /**
  * Validates an XRP Ledger address.
  *
@@ -88,6 +96,34 @@ export const validateXRP = createValidator<XRPAddressType>(
           code: ValidationErrorCodes.INVALID_LENGTH,
           message: 'Invalid X-Address payload structure',
         });
+      }
+
+      // XLS-0005 §3.4.2 defines NO_TAG (0x00) and TAG_32 (0x01) as the usable
+      // flags. TAG_64 (0x02) is reserved and every other value is unknown, so
+      // neither can be decoded as a tag.
+      const flag = res.payload[X_ADDRESS_FLAG_OFFSET];
+
+      if (flag !== X_ADDRESS_FLAG_NO_TAG && flag !== X_ADDRESS_FLAG_TAG_32) {
+        return failure({
+          code: ValidationErrorCodes.INVALID_FORMAT,
+          message: 'Unsupported X-Address flag byte',
+        });
+      }
+
+      // XLS-0005 §3.4.2: unused tag bytes MUST be zero. NO_TAG reserves all
+      // eight bytes; TAG_32 uses the first four and reserves the rest.
+      const reservedFrom =
+        flag === X_ADDRESS_FLAG_NO_TAG
+          ? X_ADDRESS_TAG_OFFSET
+          : X_ADDRESS_TAG_OFFSET + X_ADDRESS_TAG_32_LENGTH;
+
+      for (let index = reservedFrom; index < res.payload.length; index++) {
+        if (res.payload[index] !== 0) {
+          return failure({
+            code: ValidationErrorCodes.INVALID_FORMAT,
+            message: 'Invalid X-Address reserved bytes',
+          });
+        }
       }
 
       return success({

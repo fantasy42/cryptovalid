@@ -51,7 +51,8 @@ export const xrp = defineChainDoc<XRPAddressType>({
         '29-59 characters',
         'Base58Check checksum',
         'mainnet version bytes `0x05 0x44`',
-        '29-byte payload structure',
+        'flag byte `0x00` (no tag) or `0x01` (32-bit tag)',
+        'reserved tag bytes zero',
       ],
       checksum: 'verified',
       network: {scope: 'mainnet-only'},
@@ -69,6 +70,10 @@ export const xrp = defineChainDoc<XRPAddressType>({
           {
             address: 'T7jkn8zYC2NhPdcbVxkiEXZGy56YiEE4P7uXRgpy5j4Q6S1',
             code: ValidationErrorCodes.INVALID_PREFIX,
+          },
+          {
+            address: 'XVLhHMPHU98es4dbozjVtdWzVrDjtVxcDFEcKoPdMvzPFe3',
+            code: ValidationErrorCodes.INVALID_FORMAT,
           },
         ],
       },

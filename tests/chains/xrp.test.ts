@@ -82,6 +82,79 @@ describe('validateXRP', () => {
     });
   });
 
+  describe('X-Address payload structure (XLS-0005)', () => {
+    it('rejects an unknown flag byte', () => {
+      const result = validateXRP(
+        'XVLhHMPHU98es4dbozjVtdWzVrDjtVxcDFEcKoPdMvzPFe3'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
+        expect(result.message).toBe('Unsupported X-Address flag byte');
+      }
+    });
+
+    it('rejects the highest unknown flag byte', () => {
+      const result = validateXRP(
+        'XVLhHMPHU98es4dbozjVtdWzVrDjtixrEKteMKRq2cTWip9'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
+        expect(result.message).toBe('Unsupported X-Address flag byte');
+      }
+    });
+
+    it('rejects the reserved TAG_64 flag byte', () => {
+      const result = validateXRP(
+        'XVLhHMPHU98es4dbozjVtdWzVrDjtV18pX8zeUygYrCgrPh'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
+        expect(result.message).toBe('Unsupported X-Address flag byte');
+      }
+    });
+
+    it('rejects nonzero reserved bytes on an untagged X-Address', () => {
+      const result = validateXRP(
+        'XVLhHMPHU98es4dbozjVtdWzVrDjtV53jAjzVVnrjGEbtD6'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
+        expect(result.message).toBe('Invalid X-Address reserved bytes');
+      }
+    });
+
+    it('rejects nonzero reserved bytes after a 32-bit tag', () => {
+      const result = validateXRP(
+        'XVLhHMPHU98es4dbozjVtdWzVrDjtV8xvjGRa8CnEKj1Mn5'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
+        expect(result.message).toBe('Invalid X-Address reserved bytes');
+      }
+    });
+
+    it('accepts X-Addresses whose reserved bytes are zero', () => {
+      const addresses = [
+        'XVLhHMPHU98es4dbozjVtdWzVrDjtV5fdx1mHp98tDMoQXb',
+        'XVLhHMPHU98es4dbozjVtdWzVrDjtV8AqEL4xcZj5whKbmc',
+        'XVLhHMPHU98es4dbozjVtdWzVrDjtV8xvjGQTYPiAx6gwDC',
+      ];
+
+      for (const address of addresses) {
+        const result = validateXRP(address);
+        expect(result.isValid).toBe(true);
+        if (result.isValid) {
+          expect(result.type).toBe('X-Address-Mainnet');
+        }
+      }
+    });
+  });
+
   describe('edge cases', () => {
     it('handles other chain formats (ETH and BTC)', () => {
       const r1 = validateXRP('0x742d35Cc6634C0532925a3b844Bc454e4438f44e');

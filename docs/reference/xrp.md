@@ -41,11 +41,12 @@ Tagged X-Address using the XRP Ledger mainnet prefix.
 - Checksum: verified
 - Network: Mainnet only
 - Canonical form: preserved
-- Checks: prefix `X`; 29-59 characters; Base58Check checksum; mainnet version bytes `0x05 0x44`; 29-byte payload structure
+- Checks: prefix `X`; 29-59 characters; Base58Check checksum; mainnet version bytes `0x05 0x44`; flag byte `0x00` (no tag) or `0x01` (32-bit tag); reserved tag bytes zero
 - Limitations: Testnet X-Addresses use version bytes `0x04 0x93`, start with `T`, and are not accepted.
 - Valid: `XVLhHMPHU98es4dbozjVtdWzVrDjtV18pX8yuPT7y4xaEHi` -> `X-Address-Mainnet`
 - Invalid: `X7f9HCLVp8scA6Eof9idVP6F8L6T8oQZqZ56qR8wAnTscEa` -> `INVALID_CHECKSUM`
 - Invalid: `T7jkn8zYC2NhPdcbVxkiEXZGy56YiEE4P7uXRgpy5j4Q6S1` -> `INVALID_PREFIX`
+- Invalid: `XVLhHMPHU98es4dbozjVtdWzVrDjtVxcDFEcKoPdMvzPFe3` -> `INVALID_FORMAT`
 
 ## What is not verified
 
