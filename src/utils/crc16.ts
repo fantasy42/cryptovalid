@@ -16,36 +16,24 @@ export function crc16xmodem(payload: Uint8Array): Uint8Array {
 }
 
 /**
- * Computes the CRC16‑CCITT checksum with two implicit zero‑padding bytes,
- * matching the algorithm used in TON address verification.
+ * Computes the checksum stored in TON user-friendly addresses.
  *
- * Returns a 2‑byte `Uint8Array` in big‑endian order.
+ * TON's checksum is CRC-16/XMODEM — polynomial `0x1021`, initial value `0`,
+ * no input or output reflection, no final XOR — over exactly the 34-byte
+ * serialized payload, stored big-endian. It is therefore the same checksum as
+ * `crc16xmodem`, with the two result bytes swapped.
+ *
+ * The two trailing zero bytes used by bit-feeding CRC formulations (such as
+ * ton-core's) implement the CRC's implicit 16-bit augmentation; they are not
+ * extra TON input and must not be appended to a table-driven implementation,
+ * which computes a different checksum and rejects every valid user-friendly
+ * address.
+ *
+ * Returns a 2‑byte `Uint8Array` in big‑endian order (high byte first).
  */
 export function crc16Ton(data: Uint8Array): Uint8Array {
-  const poly = 0x1021;
-  let crc = 0;
-
-  const paddedLength = data.length + 2;
-
-  for (let i = 0; i < paddedLength; i++) {
-    const byte = i < data.length ? data[i] : 0;
-
-    for (let bit = 0; bit < 8; bit++) {
-      const isBitSet = (byte & (1 << (7 - bit))) !== 0;
-      crc <<= 1;
-
-      if (isBitSet) {
-        crc += 1;
-      }
-
-      if (crc > 0xffff) {
-        crc &= 0xffff;
-        crc ^= poly;
-      }
-    }
-  }
-
-  return new Uint8Array([Math.floor(crc / 256), crc % 256]);
+  const checksum = crc16xmodem(data);
+  return new Uint8Array([checksum[1], checksum[0]]);
 }
 
 const CRC16_XMODEM_TABLE: number[] = [
