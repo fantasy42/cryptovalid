@@ -147,6 +147,11 @@ const chainDocs = ENTRY_DOCS.filter(
   (entry): entry is ChainDoc => entry.kind === 'chain'
 );
 
+const routeCoverageCases = ROUTES.map((route, index) => ({
+  order: index + 1,
+  chains: route.validators.map(({chain}) => chain),
+}));
+
 describe('catalog examples', () => {
   it.each(formatCases)('$label', async ({entry, format, validatorName}) => {
     const module = await loadEntryModule(entry.id);
@@ -248,6 +253,25 @@ describe('router examples', () => {
       expect(result.code, description).toBe(code);
     }
   });
+});
+
+describe('router example coverage', () => {
+  // The example tests iterate examples, so a newly added route with no catalog
+  // example would pass every suite. Iterate the routes instead and require one
+  // valid example whose exact `chains` array names a chain from the route.
+  it.each(routeCoverageCases)(
+    'route $order has a valid router example',
+    ({chains}) => {
+      const covered = router.examples.valid.some((example) =>
+        example.chains.some((chain) => chains.includes(chain))
+      );
+
+      expect(
+        covered,
+        `Route ${chains.join(', ')} has no valid example in docs/catalog/router.ts; add one with the exact \`chains\` array.`
+      ).toBe(true);
+    }
+  );
 });
 
 describe('router predicate coverage', () => {

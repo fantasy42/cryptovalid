@@ -35,7 +35,7 @@ Evaluates every matching chain validator and reports all accepting chains.
 - On success, `chains` lists every accepting chain in route order, and `address` is the first successful validator’s canonical address.
 - If no route matches, `code` is `UNSUPPORTED_TYPE`.
 - If routes match but every validator fails, `code` is the first failure from the first matching route.
-- A predicate or validator exception maps to `INTERNAL_ERROR`.
+- A predicate or validator exception fails the whole call with `INTERNAL_ERROR`; chains detected before it are discarded.
 - Overlaps are expected: EVM addresses match three chains; a `3...` P2SH address matches Bitcoin and Litecoin.
 - The broad Solana route is last so its failure does not mask a more specific route.
 

@@ -90,7 +90,7 @@ Aliases such as `validateERC20`, `validateBEP20`, `validateMatic`, `validateTRC2
 - `address` is the first successful validator's canonical address in route order.
 - If no route matches, `code` is `UNSUPPORTED_TYPE`.
 - If routes match but every validator fails, `code` is the first failure from the first matching route, not a "most specific" failure in general.
-- A predicate or validator exception maps to `INTERNAL_ERROR`.
+- A predicate or validator exception fails the whole call with `INTERNAL_ERROR`; chains detected before it are discarded.
 - Overlaps are expected: an EVM address matches Ethereum, BNB Smart Chain, and Polygon; a `3...` P2SH address matches Bitcoin and Litecoin.
 - The broad Solana route is last so its failure does not mask a more specific route. A broad route can still match an address intended for another chain.
 

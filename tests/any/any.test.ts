@@ -1,6 +1,7 @@
 import type {Route} from '../../src/any/routes';
 import type {SupportedChain} from '../../src/any/types';
 import type {ValidationErrorCode} from '../../src/constants';
+import type {BatchItem} from '../../src/types';
 
 import {describe, it, expect} from 'vite-plus/test';
 
@@ -50,6 +51,18 @@ describe('validateAny', () => {
         expect(res.chains).toEqual(['Ethereum', 'BNB', 'Polygon']);
         expect(res.address).toBe(EVM_ADDRESSES.valid.checksummed.toLowerCase());
         expect(res.original).toBe(EVM_ADDRESSES.valid.checksummed);
+      }
+    });
+
+    it('does not leak a chain-specific `type` on success', () => {
+      for (const address of [
+        EVM_ADDRESSES.valid.checksummed,
+        VALID_BTC_BECH32,
+      ]) {
+        const res = validateAny(address);
+
+        expect(res.isValid).toBe(true);
+        expect(Object.hasOwn(res, 'type')).toBe(false);
       }
     });
 
@@ -132,65 +145,95 @@ describe('validateAny', () => {
   });
 
   describe('known-valid format fixtures', () => {
+    // Exact `chains` arrays pin each fixture's route outcome. A spurious extra
+    // chain or a lost one is a contract change, so `toContain` would hide it.
     const fixtures: Array<{
       label: string;
       address: string;
-      chain: SupportedChain;
+      chains: SupportedChain[];
     }> = [
-      {label: 'Bitcoin P2PKH', address: VALID_BTC_P2PKH, chain: 'Bitcoin'},
-      {label: 'Bitcoin P2SH', address: VALID_BTC_P2SH, chain: 'Bitcoin'},
-      {label: 'Bitcoin Bech32', address: VALID_BTC_BECH32, chain: 'Bitcoin'},
-      {label: 'Bitcoin Bech32m', address: VALID_BTC_BECH32M, chain: 'Bitcoin'},
+      {label: 'Bitcoin P2PKH', address: VALID_BTC_P2PKH, chains: ['Bitcoin']},
+      {
+        label: 'Bitcoin P2SH',
+        address: VALID_BTC_P2SH,
+        chains: ['Bitcoin', 'Litecoin'],
+      },
+      {
+        label: 'Bitcoin Bech32',
+        address: VALID_BTC_BECH32,
+        chains: ['Bitcoin'],
+      },
+      {
+        label: 'Bitcoin Bech32m',
+        address: VALID_BTC_BECH32M,
+        chains: ['Bitcoin'],
+      },
       {
         label: 'Bitcoin P2WSH',
         address: BTC_ADDRESSES.mainnet.p2wsh,
-        chain: 'Bitcoin',
+        chains: ['Bitcoin'],
       },
       {
         label: 'Bitcoin P2A',
         address: BTC_ADDRESSES.mainnet.p2a,
-        chain: 'Bitcoin',
+        chains: ['Bitcoin'],
       },
       {
         label: 'Bitcoin v16 minimum',
         address: BTC_ADDRESSES.mainnet.witnessV16MinProgram,
-        chain: 'Bitcoin',
+        chains: ['Bitcoin'],
       },
       {
         label: 'Bitcoin Bech32 v2',
         address: BTC_ADDRESSES.mainnet.witnessV2,
-        chain: 'Bitcoin',
+        chains: ['Bitcoin'],
       },
-      {label: 'Litecoin P2PKH', address: VALID_LTC_P2PKH, chain: 'Litecoin'},
-      {label: 'Litecoin P2SH M', address: VALID_LTC_P2SH_M, chain: 'Litecoin'},
-      {label: 'Litecoin P2SH 3', address: VALID_LTC_P2SH, chain: 'Litecoin'},
-      {label: 'Litecoin Bech32', address: VALID_LTC_BECH32, chain: 'Litecoin'},
+      {
+        label: 'Litecoin P2PKH',
+        address: VALID_LTC_P2PKH,
+        chains: ['Litecoin'],
+      },
+      {
+        label: 'Litecoin P2SH M',
+        address: VALID_LTC_P2SH_M,
+        chains: ['Litecoin'],
+      },
+      {
+        label: 'Litecoin P2SH 3',
+        address: VALID_LTC_P2SH,
+        chains: ['Bitcoin', 'Litecoin'],
+      },
+      {
+        label: 'Litecoin Bech32',
+        address: VALID_LTC_BECH32,
+        chains: ['Litecoin'],
+      },
       {
         label: 'Litecoin Bech32m',
         address: VALID_LTC_BECH32M,
-        chain: 'Litecoin',
+        chains: ['Litecoin'],
       },
       {
         label: 'Ethereum',
         address: EVM_ADDRESSES.valid.checksummed,
-        chain: 'Ethereum',
+        chains: ['Ethereum', 'BNB', 'Polygon'],
       },
-      {label: 'Solana 32-byte', address: '1'.repeat(32), chain: 'Solana'},
-      {label: 'Solana 43-char', address: VALID_SOL, chain: 'Solana'},
-      {label: 'Solana 44-char', address: VALID_SOL_44, chain: 'Solana'},
-      {label: 'TRON', address: VALID_TRX, chain: 'TRON'},
-      {label: 'XRP classic', address: VALID_XRP, chain: 'XRP'},
-      {label: 'XRP X-address', address: VALID_XRP_X, chain: 'XRP'},
-      {label: 'Stellar standard', address: VALID_XLM, chain: 'Stellar'},
-      {label: 'Stellar muxed', address: VALID_XLM_MUXED, chain: 'Stellar'},
-      {label: 'TON raw', address: VALID_TON_RAW, chain: 'TON'},
-      {label: 'TON user-friendly', address: VALID_TON_USER, chain: 'TON'},
+      {label: 'Solana 32-byte', address: '1'.repeat(32), chains: ['Solana']},
+      {label: 'Solana 43-char', address: VALID_SOL, chains: ['Solana']},
+      {label: 'Solana 44-char', address: VALID_SOL_44, chains: ['Solana']},
+      {label: 'TRON', address: VALID_TRX, chains: ['TRON']},
+      {label: 'XRP classic', address: VALID_XRP, chains: ['XRP']},
+      {label: 'XRP X-address', address: VALID_XRP_X, chains: ['XRP']},
+      {label: 'Stellar standard', address: VALID_XLM, chains: ['Stellar']},
+      {label: 'Stellar muxed', address: VALID_XLM_MUXED, chains: ['Stellar']},
+      {label: 'TON raw', address: VALID_TON_RAW, chains: ['TON']},
+      {label: 'TON user-friendly', address: VALID_TON_USER, chains: ['TON']},
     ];
 
-    it.each(fixtures)('$label routes to $chain', ({address, chain}) => {
+    it.each(fixtures)('$label routes exactly', ({address, chains}) => {
       const result = validateAny(address);
       expect(result.isValid).toBe(true);
-      if (result.isValid) expect(result.chains).toContain(chain);
+      if (result.isValid) expect(result.chains).toEqual(chains);
     });
   });
 
@@ -790,6 +833,34 @@ describe('validateAnyBatch', () => {
     expect(results[4].id).toBe(2);
   });
 
+  it('reports sparse-array holes as empty addresses', () => {
+    const items: BatchItem[] = [];
+    items.length = 3;
+    items[0] = EVM_ADDRESSES.valid.checksummed;
+    items[2] = 'garbage';
+
+    const results = validateAnyBatch(items);
+
+    expect(results).toHaveLength(3);
+    expect(1 in results).toBe(true);
+    expect(results[0].isValid).toBe(true);
+
+    const hole = results[1];
+    expect(hole.index).toBe(1);
+    expect(hole.isValid).toBe(false);
+    if (!hole.isValid) {
+      expect(hole.code).toBe(ValidationErrorCodes.EMPTY);
+      expect(hole.message).toBe('Address must not be empty or whitespace');
+      expect(hole.original).toBe('');
+    }
+
+    expect(results[2].isValid).toBe(false);
+    if (!results[2].isValid) {
+      expect(results[2].code).toBe(ValidationErrorCodes.UNSUPPORTED_TYPE);
+      expect(results[2].index).toBe(2);
+    }
+  });
+
   it('trims the original input', () => {
     const results = validateAnyBatch([
       `  ${EVM_ADDRESSES.valid.checksummed}  `,
@@ -809,15 +880,27 @@ describe('validateAnyBatch', () => {
     }
   });
 
-  it('keeps single and batch original consistent', () => {
-    const input = `  ${EVM_ADDRESSES.valid.checksummed}  `;
-    const single = validateAny(input);
-    const [batched] = validateAnyBatch([input]);
+  it('matches the single-address result apart from the batch index', () => {
+    const inputs = [
+      `  ${EVM_ADDRESSES.valid.checksummed}  `,
+      VALID_BTC_BECH32,
+      VALID_SOL,
+      'garbage',
+      INVALID_LTC_P2PKH,
+      LTC_MWEB_ADDRESS,
+      '   ',
+    ];
 
-    expect(single.isValid).toBe(true);
-    expect(batched.isValid).toBe(true);
-    expect(batched.original).toBe(single.original);
-    expect(batched.original).toBe(EVM_ADDRESSES.valid.checksummed);
+    for (const input of inputs) {
+      const single = validateAny(input);
+      const [batched] = validateAnyBatch([input]);
+      const {index, ...rest} = batched;
+
+      expect(index).toBe(0);
+      expect(rest).toEqual(single);
+      expect(batched.original).toBe(single.original);
+      expect(batched.original).toBe(input.trim());
+    }
   });
 
   it('omits id for strings and includes it for objects', () => {
