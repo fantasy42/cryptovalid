@@ -33,7 +33,7 @@ export const validateXLM = createValidator<StellarAddressType>(
     if (!address.startsWith('G') && !address.startsWith('M')) {
       return context.failure({
         code: ValidationErrorCodes.INVALID_PREFIX,
-        message: 'Unsupported address format: must start with G or M',
+        message: 'Unsupported address format: must start with uppercase G or M',
       });
     }
 

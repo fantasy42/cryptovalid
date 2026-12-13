@@ -41,6 +41,28 @@ describe('validateXLM', () => {
       }
     });
 
+    it('rejects wrong-case addresses', () => {
+      // A fully lowercase address fails the case-sensitive prefix check, so
+      // the message must name the uppercase form. Mixed case passes the
+      // prefix check and fails the SEP-23 round-trip rule instead.
+      const lowercase = validateXLM(
+        'ga7qynf7sowq3glr2bgmzehxavirza4kvwltjjfc7mgxua74p7ujvsgz'
+      );
+      expect(lowercase.isValid).toBe(false);
+      if (!lowercase.isValid) {
+        expect(lowercase.code).toBe(ValidationErrorCodes.INVALID_PREFIX);
+        expect(lowercase.message).toContain('uppercase G or M');
+      }
+
+      const mixedCase = validateXLM(
+        'Ga7qynf7sowq3glr2bgmzehxavirza4kvwltjjfc7mgxua74p7ujvsgz'
+      );
+      expect(mixedCase.isValid).toBe(false);
+      if (!mixedCase.isValid) {
+        expect(mixedCase.code).toBe(ValidationErrorCodes.INVALID_ENCODING);
+      }
+    });
+
     it('rejects wrong length for G', () => {
       const result = validateXLM(
         'GA7FCCWP2YRFQWJ5M7BHBIXSMJJJBSUZWHCSVMRBXVTXM7RF4J6EUOJ'
@@ -61,9 +83,37 @@ describe('validateXLM', () => {
       }
     });
 
-    it('rejects invalid Base32 characters', () => {
+    it("rejects the non-canonical alias '1' for 'I'", () => {
+      // '1' decodes as 'I' (src/utils/base32.ts), so this input fails the
+      // SEP-23 round-trip rule rather than the character check.
       const result = validateXLM(
         'GA7FCCWP2YRFQWJ5M7BHBIXSMJJJBSUZWHCSVMRBXVTXM7RF4J6EUO17'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_ENCODING);
+        expect(result.message).toContain('Base32');
+      }
+    });
+
+    it('rejects a character outside the Base32 alphabet', () => {
+      // '8' is neither in the RFC 4648 alphabet nor an accepted alias. The
+      // decoder rejects it today; the round-trip rule would reject it too.
+      const result = validateXLM(
+        'GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSG8'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_ENCODING);
+        expect(result.message).toContain('Base32');
+      }
+    });
+
+    it('rejects a muxed address with a non-zero unused trailing bit', () => {
+      // SEP-23 invalid vector: 43 bytes encoded as 69 symbols leaves one
+      // unused bit set. The round-trip check rejects this non-canonical form.
+      const result = validateXLM(
+        'MA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUAAAAAAAAAAAACJUR'
       );
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
@@ -81,6 +131,34 @@ describe('validateXLM', () => {
       if (!result.isValid) {
         expect(result.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
         expect(result.message).toContain('Checksum mismatch');
+      }
+    });
+  });
+
+  describe('version byte', () => {
+    it('rejects a standard address with a non-zero algorithm specifier', () => {
+      // SEP-23 invalid vector: the low 3 bits of the version byte are 7. Its
+      // CRC is valid, so only the version-byte check rejects it.
+      const result = validateXLM(
+        'G47QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVP2I'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_VERSION);
+        expect(result.message).toContain('Invalid version byte');
+      }
+    });
+
+    it('rejects a muxed address with a non-zero algorithm specifier', () => {
+      // SEP-23 invalid vector: the version byte is 0x67, so the CRC no longer
+      // matches. `INVALID_VERSION` pins that this check runs before the CRC.
+      const result = validateXLM(
+        'M47QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUAAAAAAAAAAAACJUQ'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_VERSION);
+        expect(result.message).toContain('Invalid version byte');
       }
     });
   });

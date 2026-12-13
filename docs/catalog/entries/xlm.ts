@@ -92,14 +92,16 @@ export const xlm = defineChainDoc<StellarAddressType>({
     },
   ],
   notVerified: [...COMMON_NOT_VERIFIED, CHECKSUM_NOT_OWNERSHIP],
-  limitations: [],
+  limitations: [
+    'Only SEP-23 account strkeys are supported: standard (`G...`) and muxed (`M...`) accounts. Other strkey types (`S...`, `T...`, `X...`, `P...`, `C...`, `L...`, `B...`, `W...`) return `INVALID_PREFIX`.',
+  ],
   references: [
     {
       title: 'Stellar accounts',
       url: 'https://developers.stellar.org/docs/learn/fundamentals/stellar-data-structures/accounts',
     },
     {
-      title: 'SEP-23 muxed accounts',
+      title: 'SEP-23 Strkeys',
       url: 'https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0023.md',
     },
   ],

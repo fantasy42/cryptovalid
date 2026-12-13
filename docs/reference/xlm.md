@@ -54,7 +54,7 @@ Muxed `M...` account with a 32-byte key and an 8-byte ID.
 
 ## Limitations
 
-No additional limitations are documented.
+- Only SEP-23 account strkeys are supported: standard (`G...`) and muxed (`M...`) accounts. Other strkey types (`S...`, `T...`, `X...`, `P...`, `C...`, `L...`, `B...`, `W...`) return `INVALID_PREFIX`.
 
 ## API
 
@@ -70,7 +70,7 @@ No additional limitations are documented.
 ## References
 
 - [Stellar accounts](https://developers.stellar.org/docs/learn/fundamentals/stellar-data-structures/accounts)
-- [SEP-23 muxed accounts](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0023.md)
+- [SEP-23 Strkeys](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0023.md)
 
 ---
 
