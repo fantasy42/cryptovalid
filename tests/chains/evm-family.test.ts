@@ -106,6 +106,25 @@ describe.each(evmChains)(
       }
     });
 
+    it('fails with label in error messages for length and prefix', () => {
+      const short = validate('0x1234');
+      expect(short.isValid).toBe(false);
+      if (!short.isValid) {
+        expect(short.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+        expect(short.message).toContain(label);
+      }
+
+      // 42 characters, so the length check passes and the prefix check fails.
+      const badPrefix = validate(
+        `1x${EVM_ADDRESSES.valid.checksummed.slice(2)}`
+      );
+      expect(badPrefix.isValid).toBe(false);
+      if (!badPrefix.isValid) {
+        expect(badPrefix.code).toBe(ValidationErrorCodes.INVALID_PREFIX);
+        expect(badPrefix.message).toContain(label);
+      }
+    });
+
     it('validates a batch and preserves ids, index, and original', () => {
       const [good, bad] = validateBatch([
         {address: EVM_ADDRESSES.valid.checksummed, id: 'good'},

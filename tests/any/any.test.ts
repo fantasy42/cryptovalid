@@ -354,6 +354,8 @@ describe('validateAny', () => {
       if (!res.isValid) {
         expect(res.code).toBe(ValidationErrorCodes.INVALID_CHECKSUM);
         expect(res.message).toContain('checksum');
+        // The reported failure is the first route's first validator.
+        expect(res.message).toContain('Ethereum');
         expect(res.original).toBe(EVM_ADDRESSES.invalid.checksumDigit);
       }
     });
