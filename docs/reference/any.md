@@ -64,7 +64,7 @@ Evaluates every matching chain validator and reports all accepting chains.
 - `rHb9CJAWyB4rj91VRWn96DkukG4bwdtyTg` -> `INVALID_CHECKSUM`
 - `MB7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJUAAAAAAAAAABUTGI4` -> `INVALID_CHECKSUM`
 - `EQAs9VlT6S776tq3unJcP5Ogsj-ELLunLXuOb1EKcOQi4wJC` -> `INVALID_CHECKSUM`
-- `7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLt` -> `INVALID_FORMAT`
+- `7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLt` -> `INVALID_LENGTH`
 
 ## What is not verified
 

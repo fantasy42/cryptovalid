@@ -31,7 +31,7 @@ Solana public key encoded as a 32-byte Base58 value.
 - Checks: 32-44 characters; Base58 alphabet; decodes to exactly 32 bytes
 - Limitations: There is no checksum and no on-curve check; any Base58 value that decodes to exactly 32 bytes is accepted, including PDAs and off-curve keys.
 - Valid: `7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV` -> `Solana`
-- Invalid: `7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLt` -> `INVALID_FORMAT`
+- Invalid: `7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLt` -> `INVALID_LENGTH`
 - Invalid: `0EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV` -> `INVALID_ENCODING`
 
 ## What is not verified

@@ -18,26 +18,50 @@ describe('validateSOL', () => {
       expect(result.isValid).toBe(true);
       if (result.isValid) expect(result.type).toBe('Solana');
     });
-  });
 
-  describe('negative cases (invalid format)', () => {
-    it('rejects too short or too long strings', () => {
-      const short = validateSOL('7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLt');
-      expect(short.isValid).toBe(false);
-      if (!short.isValid) {
-        expect(short.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
-        expect(short.message).toContain('32 bytes');
-      }
-
-      const long = '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtVaa';
-      const longResult = validateSOL(long);
-      expect(longResult.isValid).toBe(false);
-      if (!longResult.isValid) {
-        expect(longResult.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+    it('accepts the 32-character boundary (System Program id)', () => {
+      const address = '1'.repeat(32);
+      const result = validateSOL(address);
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.type).toBe('Solana');
+        expect(result.address).toBe(address);
       }
     });
 
-    it('rejects invalid Base58 characters (0, O, I, l)', () => {
+    it('accepts the 44-character boundary', () => {
+      const address = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';
+      const result = validateSOL(address);
+      expect(result.isValid).toBe(true);
+      if (result.isValid) {
+        expect(result.type).toBe('Solana');
+        expect(result.address).toBe(address);
+      }
+    });
+  });
+
+  describe('negative cases (invalid format)', () => {
+    it('rejects strings shorter than 32 characters', () => {
+      const result = validateSOL('1'.repeat(31));
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+        expect(result.message).toContain('32-44');
+      }
+    });
+
+    it('rejects strings longer than 44 characters', () => {
+      const result = validateSOL(
+        '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtVaa'
+      );
+      expect(result.isValid).toBe(false);
+      if (!result.isValid) {
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+        expect(result.message).toContain('32-44');
+      }
+    });
+
+    it('rejects characters outside the Base58 alphabet', () => {
       const withZero = validateSOL(
         '0EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV'
       );
@@ -47,40 +71,47 @@ describe('validateSOL', () => {
         expect(withZero.message).toContain('Base58');
       }
 
-      const withOI = validateSOL('OIinvaliD');
-      expect(withOI.isValid).toBe(false);
-      if (!withOI.isValid) {
-        expect(withOI.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+      const withWhitespace = validateSOL(
+        '7EcDhSYGxXyscszYEp35KHN8vvw3 svAuLKTzXwCFLtV'
+      );
+      expect(withWhitespace.isValid).toBe(false);
+      if (!withWhitespace.isValid) {
+        expect(withWhitespace.code).toBe(ValidationErrorCodes.INVALID_ENCODING);
       }
     });
 
-    it('rejects valid Base58 but wrong decoded length', () => {
-      const shortKey = '2n4E4gULW4M3n5Y4Sj1jL6k9p9zZ8g3GwXbQ1DpQF8k';
-      const result = validateSOL(shortKey);
+    it('checks the character-length gate before decoding', () => {
+      const shortInvalid = validateSOL('0'.repeat(31));
+      expect(shortInvalid.isValid).toBe(false);
+      if (!shortInvalid.isValid) {
+        expect(shortInvalid.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+        expect(shortInvalid.message).toContain('32-44');
+      }
+
+      const validLengthInvalidCharacter = validateSOL('0'.repeat(32));
+      expect(validLengthInvalidCharacter.isValid).toBe(false);
+      if (!validLengthInvalidCharacter.isValid) {
+        expect(validLengthInvalidCharacter.code).toBe(
+          ValidationErrorCodes.INVALID_ENCODING
+        );
+      }
+    });
+
+    it('rejects Base58 that decodes to fewer than 32 bytes', () => {
+      const result = validateSOL('2n4E4gULW4M3n5Y4Sj1jL6k9p9zZ8g3GwXbQ1DpQF8k');
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
         expect(result.message).toContain('32 bytes');
       }
     });
 
-    it('rejects valid Base58 that decodes to something other than 32 bytes', () => {
-      const shortKey = '2n4E4gULW4M3n5Y4Sj1jL6k9p9zZ8g3GwXbQ1DpQF8k';
-      const result = validateSOL(shortKey);
+    it('rejects Base58 that decodes to more than 32 bytes', () => {
+      const result = validateSOL('z'.repeat(44));
       expect(result.isValid).toBe(false);
       if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.INVALID_FORMAT);
-        expect(result.message).toContain('exactly 32 bytes');
-      }
-    });
-
-    it('rejects addresses with internal whitespace', () => {
-      const result = validateSOL(
-        '7EcDhSYGxXyscszYEp35KHN8vvw3 svAuLKTzXwCFLtV'
-      );
-      expect(result.isValid).toBe(false);
-      if (!result.isValid) {
-        expect(result.code).toBe(ValidationErrorCodes.INVALID_ENCODING);
+        expect(result.code).toBe(ValidationErrorCodes.INVALID_LENGTH);
+        expect(result.message).toContain('32 bytes');
       }
     });
   });

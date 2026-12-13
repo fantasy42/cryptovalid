@@ -122,7 +122,7 @@ export const router = defineRouterDoc({
       },
       {
         address: '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLt',
-        code: ValidationErrorCodes.INVALID_FORMAT,
+        code: ValidationErrorCodes.INVALID_LENGTH,
       },
     ],
   },

@@ -36,7 +36,7 @@ export const sol = defineChainDoc<SolanaAddressType>({
         invalid: [
           {
             address: '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLt',
-            code: ValidationErrorCodes.INVALID_FORMAT,
+            code: ValidationErrorCodes.INVALID_LENGTH,
           },
           {
             address: '0EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV',

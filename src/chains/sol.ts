@@ -46,7 +46,7 @@ export const validateSOL = createValidator<SolanaAddressType>(
 
     if (decoded.length !== 32) {
       return context.failure({
-        code: ValidationErrorCodes.INVALID_FORMAT,
+        code: ValidationErrorCodes.INVALID_LENGTH,
         message: 'Decoded public key must be exactly 32 bytes',
       });
     }
