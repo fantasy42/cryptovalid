@@ -73,7 +73,7 @@ export const eth = defineChainDoc<EthereumAddressType>({
     'The address does not encode a network, so the same value is valid on every EVM-compatible chain.',
   ],
   references: [
-    {title: 'EIP-55', url: 'https://eips.ethereum.org/EIPS/eip-55'},
+    {title: 'ERC-55', url: 'https://eips.ethereum.org/EIPS/eip-55'},
     {title: 'ERC-20', url: 'https://eips.ethereum.org/EIPS/eip-20'},
   ],
 });

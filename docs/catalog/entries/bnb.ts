@@ -71,10 +71,10 @@ export const bnb = defineChainDoc<BNBAddressType>({
     'The address does not encode a network, so the same value is valid on every EVM-compatible chain.',
   ],
   references: [
-    {title: 'EIP-55', url: 'https://eips.ethereum.org/EIPS/eip-55'},
+    {title: 'ERC-55', url: 'https://eips.ethereum.org/EIPS/eip-55'},
     {
       title: 'BEP-20',
-      url: 'https://github.com/bnb-chain/BEPs/blob/master/BEP20.md',
+      url: 'https://github.com/bnb-chain/BEPs/blob/master/BEPs/BEP20.md',
     },
   ],
 });

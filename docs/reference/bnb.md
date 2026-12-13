@@ -57,8 +57,8 @@ EVM-format address with an optional EIP-55 checksum.
 
 ## References
 
-- [EIP-55](https://eips.ethereum.org/EIPS/eip-55)
-- [BEP-20](https://github.com/bnb-chain/BEPs/blob/master/BEP20.md)
+- [ERC-55](https://eips.ethereum.org/EIPS/eip-55)
+- [BEP-20](https://github.com/bnb-chain/BEPs/blob/master/BEPs/BEP20.md)
 
 ---
 

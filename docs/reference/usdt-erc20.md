@@ -62,7 +62,7 @@ EVM-format address with an optional EIP-55 checksum.
 ## References
 
 - [USDT ERC-20 wrapper source](https://github.com/fantasy42/cryptovalid/blob/master/src/aliases/usdt-erc20.ts)
-- [EIP-55](https://eips.ethereum.org/EIPS/eip-55)
+- [ERC-55](https://eips.ethereum.org/EIPS/eip-55)
 - [ERC-20](https://eips.ethereum.org/EIPS/eip-20)
 
 ---
