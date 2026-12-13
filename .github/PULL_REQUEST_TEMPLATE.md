@@ -4,28 +4,19 @@
 
 ## Testing
 
-<!-- Commands run and edge cases covered. -->
+<!-- Commands run, edge cases covered, and the gate you used from AGENTS.md#before-you-finish. -->
 
 ## Documentation
 
-Complete this section when validator behavior, formats, aliases, routes, error
-codes, or public JSDoc changed. Otherwise write "Not applicable".
+Complete this section when validator behavior, formats, aliases, routes, error codes, or public JSDoc changed. Otherwise write "Not applicable".
 
-- [ ] Updated `docs/catalog` for every changed format, check, network, checksum,
-      example, or export.
-- [ ] Added or updated executable valid and invalid examples with the expected
-      error code.
-- [ ] Updated public JSDoc, including the `@see` reference link and `@throws` on
-      batch helpers.
-- [ ] Ran `vp run docs:gen` and committed the regenerated `docs/reference` pages
-      and README tables.
-- [ ] Ran `vp run docs:check`.
-- [ ] Did not hand-edit any generated file.
+- [ ] Updated `docs/catalog` for every changed fact; added valid and invalid examples for each changed format.
+- [ ] Updated public JSDoc, including the `@see` link on single-address exports and `@throws` on batch helpers.
+- [ ] Ran `vp run docs:gen`, committed the regenerated files, and `vp run docs:check` passes.
 
 ## Checklist
 
-- [ ] `vp check --deny-warnings` passes.
-- [ ] `vp test` passes.
+- [ ] The gate in [AGENTS.md](../AGENTS.md#before-you-finish) passes for this change type.
 - [ ] Added or updated tests for behavior changes.
 - [ ] Updated `README.md` prose if the public API changed.
 - [ ] No runtime dependency, public export, or entry changed unintentionally.

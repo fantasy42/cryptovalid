@@ -1,16 +1,16 @@
 # Versioning and documentation policy
 
-This page records how `cryptovalid` versions behavior and documentation. It applies to the package, its public exports, error codes, router behavior, and the committed reference pages.
+How `cryptovalid` versions behavior and documentation: the package, public exports, error codes, router behavior, and committed reference pages.
 
 ## Semantic versioning
 
 Releases follow Semantic Versioning.
 
-- Until `1.0.0`, a breaking change bumps the minor version; patch releases do not break documented behavior.
+- Before `1.0.0`, a breaking change bumps the minor version; a patch does not break documented behavior.
 - From `1.0.0`, a breaking change bumps the major version.
-- Adding a chain validator, format, alias, error code, or compatible result field is additive for direct-validator callers and ships in a minor release.
-- Accepting an additional address format is compatible. Rejecting an address that a previous release accepted is breaking.
-- Changing a success `type` value, the canonical `address` form, or the shape of a result is a behavior change and is treated as breaking.
+- A new chain validator, format, alias, error code, or compatible result field is additive for direct-validator callers and ships in a minor release.
+- Accepting an additional address format is compatible. Rejecting an address a previous release accepted is breaking.
+- Changing a success `type` value, the canonical `address` form, or the shape of a result is breaking.
 
 ## Public contract
 
@@ -24,7 +24,7 @@ The public surface is the chain validators and their batch variants, token alias
 ### Error codes
 
 - `code` names are stable. Switch on `code`; do not parse `message`.
-- Adding a code is compatible. Renaming or removing a code is breaking.
+- Adding a code is compatible. Renaming or removing one is breaking.
 - The [error-code reference](reference/constants.md) lists the current names.
 
 ### Router
@@ -35,17 +35,15 @@ A change that alters which chains accept an address, the order of `chains`, or t
 
 ## Documentation and releases
 
-- Reference pages under `docs/reference/` are committed, so every release tag contains the pages for that release. The documentation system starts with the release that introduces it; earlier releases document only the README, the JSDoc in the published declarations, and GitHub release notes.
-- Cross-links between documentation pages, including the generated Source links, are relative, so a page opened at a tag stays inside that tag. External references are absolute; generated repository references use `master`.
-- README documentation links and JSDoc `@see` links target `master` so they resolve on npm. For the version you installed, replace `master` with the matching `v<version>` tag.
-- From the release that ships this documentation system, the shipped `.d.ts` is the in-editor reference: the installed declaration gives the summary and `@see` link, and the tag's page gives the full contract.
+- `docs/reference/` is committed, so every release tag contains the pages for that release.
+- Cross-links between pages, including generated Source links, are relative, so a page opened at a tag stays inside that tag. External references are absolute; generated repository references use `master`.
+- README documentation links target `master` so they resolve on npm; JSDoc `@see` links also target `master`. For the version you installed, replace `master` with the matching `v<version>` tag.
+- The installed `.d.ts` is the in-editor reference: it carries the summary and `@see` link; the tag's page carries the full contract.
 - Generated pages contain no package version, timestamp, or local path, so a page changes only when the documented content changes.
 
 ## Changelog
 
-GitHub Releases are the changelog. The release workflow generates them from `cliff.toml`; this repository does not keep a committed `CHANGELOG.md`.
-
-Release notes are where breaking changes, error-code changes, and router behavior changes are called out.
+GitHub Releases are the changelog, generated from `cliff.toml`; the repository keeps no `CHANGELOG.md`. Release notes are where breaking changes, error-code changes, and router behavior changes are called out.
 
 ## Deprecation
 
@@ -53,11 +51,4 @@ Mark a deprecated public symbol with `@deprecated`, the replacement, and the ver
 
 ## Version metadata in the catalog
 
-The catalog does not record `since`, status, or deprecation fields. Tagged reference pages are the version record; guessed dates would be worse than no dates. These fields can be added later without changing the page structure.
-
-## Related
-
-- [Security model](security-model.md)
-- [Reference index](reference/index.md)
-- [Documentation map](README.md)
-- [Authoring guide](authoring.md)
+The catalog records no `since`, status, or deprecation fields; tagged reference pages are the version record.
