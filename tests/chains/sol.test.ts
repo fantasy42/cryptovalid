@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vite-plus/test';
 
-import {validateSOL} from '../../src/chains/sol';
+import {validateSOL, validateSOLBatch} from '../../src/chains/sol';
 import {ValidationErrorCodes} from '../../src/constants';
 
 describe('validateSOL', () => {
@@ -114,5 +114,32 @@ describe('validateSOL', () => {
         expect(result.message).toContain('32 bytes');
       }
     });
+  });
+});
+
+describe('validateSOLBatch', () => {
+  it('delegates to validateSOL and preserves order and index', () => {
+    const valid = '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV';
+    const invalid = 'z'.repeat(44);
+
+    const results = validateSOLBatch([valid, invalid]);
+
+    expect(results).toHaveLength(2);
+
+    expect(results[0]).toMatchObject({
+      isValid: true,
+      type: 'Solana',
+      address: valid,
+      original: valid,
+      index: 0,
+    });
+    expect(results[1]).toMatchObject({
+      isValid: false,
+      code: ValidationErrorCodes.INVALID_LENGTH,
+      index: 1,
+    });
+
+    expect(results[0]).toEqual({...validateSOL(valid), index: 0});
+    expect(results[1]).toEqual({...validateSOL(invalid), index: 1});
   });
 });
